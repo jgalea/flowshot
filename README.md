@@ -2,7 +2,9 @@
 
 Self-hosted interactive product demos, built from screenshots. Capture a flow once, embed a clickable walkthrough anywhere. No SaaS, no monthly fee, no vendor lock-in. The embed is plain static files you host yourself, so it never breaks because someone stopped paying.
 
-Live example: https://jgalea.github.io/flowshot/examples/demo/
+[![flowshot demo](examples/demo/preview.gif)](https://jgalea.github.io/flowshot/examples/demo/)
+
+The GIF is a preview. Try the live, clickable version: https://jgalea.github.io/flowshot/examples/demo/
 
 ## How it works
 
