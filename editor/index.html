@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>flowshot editor</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:#0f172a; background:#eef2f6; }
+  header { display:flex; align-items:center; gap:12px; padding:12px 18px; background:#0f172a; color:#fff; }
+  header h1 { font-size:16px; margin:0; font-weight:700; }
+  header .sp { margin-left:auto; }
+  .btn { appearance:none; border:1px solid #cbd5e1; background:#fff; color:#0f172a; font-size:13px; font-weight:600; padding:7px 12px; border-radius:8px; cursor:pointer; }
+  .btn.dark { background:#2563eb; border-color:#2563eb; color:#fff; }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .wrap { display:grid; grid-template-columns:1fr 320px; gap:18px; padding:18px; align-items:start; }
+  .stage { position:relative; background:#0f172a; border-radius:12px; overflow:hidden; user-select:none; }
+  .stage img { display:block; width:100%; }
+  .hot { position:absolute; border:2px solid #2563eb; background:rgba(37,99,235,.12); border-radius:6px; cursor:move; box-shadow:0 0 0 3px rgba(37,99,235,.25); }
+  .hot .grip { position:absolute; right:-7px; bottom:-7px; width:14px; height:14px; border-radius:50%; background:#2563eb; cursor:nwse-resize; }
+  .panel { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; }
+  .panel h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:#64748b; margin:0 0 12px; }
+  .panel label { display:block; font-size:13px; font-weight:600; margin:12px 0 5px; }
+  .panel textarea, .panel input { width:100%; font:inherit; font-size:14px; padding:9px 11px; border:1px solid #d7dee8; border-radius:8px; }
+  .panel textarea { min-height:64px; resize:vertical; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .nav { display:flex; align-items:center; gap:8px; margin-top:12px; }
+  .nav .count { font-size:13px; color:#64748b; margin:0 auto; }
+  .check { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; margin-top:12px; }
+  .check input { width:auto; }
+  .empty { padding:40px; text-align:center; color:#64748b; }
+  .hint { font-size:12px; color:#94a3b8; margin-top:6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>flowshot editor</h1>
+  <input type="file" id="file" accept="application/json" style="font-size:12px;color:#cbd5e1">
+  <div class="sp"></div>
+  <button class="btn dark" id="export" disabled>Download demo.json</button>
+</header>
+
+<div id="root"><div class="empty">Load a demo.json (or open this page with <code>?demo=path/to/demo.json</code> on a static server).</div></div>
+
+<script>
+var state = null, base = "", current = 0;
+
+function resolveImage(src) {
+  if (/^([a-z]+:)?\/\//i.test(src) || src.charAt(0) === "/") return src;
+  try {
+    var abs = new URL(base || ".", document.baseURI).href;
+    return new URL(src, abs).href;
+  } catch (e) { return src; }
+}
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function round(n) { return Math.round(n * 100) / 100; }
+
+function load(demo, baseUrl) {
+  state = demo; base = baseUrl || ""; current = 0;
+  document.getElementById("export").disabled = false;
+  render();
+}
+
+function render() {
+  var root = document.getElementById("root");
+  if (!state || !state.steps || !state.steps.length) { root.innerHTML = '<div class="empty">No steps.</div>'; return; }
+  var step = state.steps[current];
+  root.innerHTML = "";
+  var wrap = document.createElement("div"); wrap.className = "wrap";
+
+  var stage = document.createElement("div"); stage.className = "stage";
+  var img = document.createElement("img"); img.src = resolveImage(step.image); img.alt = "";
+  stage.appendChild(img);
+
+  if (step.hotspot) {
+    var hot = document.createElement("div"); hot.className = "hot";
+    placeHot(hot, step.hotspot);
+    var grip = document.createElement("div"); grip.className = "grip";
+    hot.appendChild(grip);
+    stage.appendChild(hot);
+    enableDrag(hot, grip, stage, step);
+  }
+  wrap.appendChild(stage);
+
+  var panel = document.createElement("div"); panel.className = "panel";
+  panel.innerHTML = '<h2>Step ' + (current + 1) + ' of ' + state.steps.length + '</h2>';
+
+  panel.appendChild(field("Caption", "textarea", step.caption || "", function (v) { step.caption = v; }));
+
+  var ctaText = field("CTA label", "input", (step.cta && step.cta.text) || "", function (v) {
+    if (!v && !(step.cta && step.cta.url)) { step.cta = null; return; }
+    step.cta = step.cta || {}; step.cta.text = v;
+  });
+  var ctaUrl = field("CTA link", "input", (step.cta && step.cta.url) || "", function (v) {
+    if (!v && !(step.cta && step.cta.text)) { step.cta = null; return; }
+    step.cta = step.cta || {}; step.cta.url = v;
+  });
+  panel.appendChild(ctaText); panel.appendChild(ctaUrl);
+
+  var check = document.createElement("label"); check.className = "check";
+  var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!step.hotspot;
+  cb.onchange = function () {
+    step.hotspot = cb.checked ? { x: 40, y: 40, w: 20, h: 10 } : null;
+    render();
+  };
+  check.appendChild(cb); check.appendChild(document.createTextNode("Show hotspot"));
+  panel.appendChild(check);
+
+  var nav = document.createElement("div"); nav.className = "nav";
+  nav.appendChild(btn("Back", current === 0, function () { current--; render(); }));
+  var cnt = document.createElement("span"); cnt.className = "count"; cnt.textContent = (current + 1) + " / " + state.steps.length;
+  nav.appendChild(cnt);
+  nav.appendChild(btn("Next", current === state.steps.length - 1, function () { current++; render(); }));
+  panel.appendChild(nav);
+
+  var tools = document.createElement("div"); tools.className = "nav";
+  tools.appendChild(btn("Move ↑", current === 0, function () { swap(current, current - 1); }));
+  tools.appendChild(btn("Move ↓", current === state.steps.length - 1, function () { swap(current, current + 1); }));
+  tools.appendChild(btn("Delete", state.steps.length <= 1, function () {
+    state.steps.splice(current, 1); if (current >= state.steps.length) current = state.steps.length - 1; render();
+  }));
+  panel.appendChild(tools);
+
+  var hint = document.createElement("div"); hint.className = "hint";
+  hint.textContent = "Drag the box to move the hotspot; drag the dot to resize.";
+  panel.appendChild(hint);
+
+  wrap.appendChild(panel);
+  root.appendChild(wrap);
+}
+
+function field(labelText, kind, value, onInput) {
+  var w = document.createElement("div");
+  var l = document.createElement("label"); l.textContent = labelText; w.appendChild(l);
+  var input = document.createElement(kind === "textarea" ? "textarea" : "input");
+  input.value = value;
+  input.addEventListener("input", function () { onInput(input.value); });
+  w.appendChild(input);
+  return w;
+}
+function btn(label, disabled, onClick) {
+  var b = document.createElement("button"); b.className = "btn"; b.textContent = label;
+  b.disabled = !!disabled; b.onclick = onClick; return b;
+}
+function swap(a, b) { var s = state.steps; var t = s[a]; s[a] = s[b]; s[b] = t; current = b; render(); }
+
+function placeHot(hot, h) {
+  hot.style.left = h.x + "%"; hot.style.top = h.y + "%"; hot.style.width = h.w + "%"; hot.style.height = h.h + "%";
+}
+
+function enableDrag(hot, grip, stage, step) {
+  var mode = null, sx, sy, orig;
+  function rect() { return stage.getBoundingClientRect(); }
+  function down(e, m) { mode = m; sx = e.clientX; sy = e.clientY; orig = Object.assign({}, step.hotspot); e.preventDefault(); e.stopPropagation(); }
+  hot.addEventListener("mousedown", function (e) { down(e, "move"); });
+  grip.addEventListener("mousedown", function (e) { down(e, "resize"); });
+  window.addEventListener("mousemove", function (e) {
+    if (!mode) return;
+    var r = rect();
+    var dx = (e.clientX - sx) / r.width * 100;
+    var dy = (e.clientY - sy) / r.height * 100;
+    var h = step.hotspot;
+    if (mode === "move") {
+      h.x = round(clamp(orig.x + dx, 0, 100 - h.w));
+      h.y = round(clamp(orig.y + dy, 0, 100 - h.h));
+    } else {
+      h.w = round(clamp(orig.w + dx, 2, 100 - h.x));
+      h.h = round(clamp(orig.h + dy, 2, 100 - h.y));
+    }
+    placeHot(hot, h);
+  });
+  window.addEventListener("mouseup", function () { mode = null; });
+}
+
+document.getElementById("file").addEventListener("change", function (e) {
+  var f = e.target.files[0]; if (!f) return;
+  var r = new FileReader();
+  r.onload = function () { try { load(JSON.parse(r.result), ""); } catch (err) { alert("Invalid JSON: " + err.message); } };
+  r.readAsText(f);
+});
+
+document.getElementById("export").addEventListener("click", function () {
+  var blob = new Blob([JSON.stringify(state, null, 2) + "\n"], { type: "application/json" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "demo.json"; a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+});
+
+(function () {
+  var url = new URLSearchParams(location.search).get("demo");
+  if (url) fetch(url).then(function (r) { return r.json(); }).then(function (d) { load(d, url); }).catch(function (e) {
+    document.getElementById("root").innerHTML = '<div class="empty">Could not load ' + url + ': ' + e.message + '</div>';
+  });
+})();
+</script>
+</body>
+</html>

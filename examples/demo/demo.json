@@ -1,0 +1,55 @@
+{
+  "title": "Add your first feed",
+  "theme": {
+    "accent": "#2563eb"
+  },
+  "size": {
+    "width": 1280,
+    "height": 800
+  },
+  "generator": "flowshot",
+  "steps": [
+    {
+      "image": "shots/01.png",
+      "caption": "This is your dashboard. Click Add feed to begin.",
+      "hotspot": {
+        "x": 88.64,
+        "y": 3,
+        "w": 9.02,
+        "h": 6
+      },
+      "cta": null
+    },
+    {
+      "image": "shots/02.png",
+      "caption": "Paste any website or feed address.",
+      "hotspot": {
+        "x": 34.22,
+        "y": 48.19,
+        "w": 31.56,
+        "h": 6.5
+      },
+      "cta": null
+    },
+    {
+      "image": "shots/03.png",
+      "caption": "Click Import and tracking starts right away.",
+      "hotspot": {
+        "x": 56.39,
+        "y": 55.69,
+        "w": 9.39,
+        "h": 6.25
+      },
+      "cta": null
+    },
+    {
+      "image": "shots/04.png",
+      "caption": "Done. Your feed is live and updating.",
+      "hotspot": null,
+      "cta": {
+        "text": "Build your own with flowshot",
+        "url": "https://github.com/jgalea/flowshot"
+      }
+    }
+  ]
+}

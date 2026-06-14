@@ -1,0 +1,35 @@
+{
+  "name": "flowshot",
+  "version": "0.1.0",
+  "description": "Self-hosted interactive product demos from screenshots. Capture a flow, embed a clickable walkthrough anywhere.",
+  "type": "module",
+  "bin": {
+    "flowshot": "cli/index.js"
+  },
+  "files": [
+    "cli",
+    "player",
+    "editor"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "capture": "node cli/index.js capture",
+    "preview": "node cli/index.js preview"
+  },
+  "keywords": [
+    "interactive-demo",
+    "product-demo",
+    "walkthrough",
+    "screenshots",
+    "playwright",
+    "embed"
+  ],
+  "author": "Jean Galea",
+  "license": "MIT",
+  "dependencies": {
+    "playwright": "^1.59.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

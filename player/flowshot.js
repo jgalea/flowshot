@@ -1,0 +1,289 @@
+/*
+ * flowshot player — renders an interactive demo from a demo.json document.
+ * No dependencies. Works as a <script> tag (window.Flowshot) or CommonJS require.
+ */
+(function (global) {
+  "use strict";
+
+  var CSS = [
+    ".fs-root{--fs-accent:#2563eb;--fs-radius:10px;position:relative;width:100%;",
+    "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;",
+    "color:#0f172a;box-sizing:border-box;-webkit-user-select:none;user-select:none}",
+    ".fs-root *{box-sizing:border-box}",
+    ".fs-stage{position:relative;width:100%;overflow:hidden;border-radius:var(--fs-radius);",
+    "background:#0f172a;box-shadow:0 1px 2px rgba(15,23,42,.08),0 8px 24px rgba(15,23,42,.12)}",
+    ".fs-img{display:block;width:100%;height:100%;object-fit:cover;object-position:top left}",
+    ".fs-hotspot{position:absolute;border:2px solid var(--fs-accent);border-radius:8px;",
+    "background:rgba(37,99,235,.10);cursor:pointer;padding:0;margin:0;outline:none;",
+    "box-shadow:0 0 0 4px rgba(37,99,235,.18);animation:fs-pulse 1.8s ease-out infinite}",
+    ".fs-hotspot:focus-visible{box-shadow:0 0 0 4px rgba(37,99,235,.45)}",
+    "@keyframes fs-pulse{0%{box-shadow:0 0 0 0 rgba(37,99,235,.45)}",
+    "70%{box-shadow:0 0 0 12px rgba(37,99,235,0)}100%{box-shadow:0 0 0 0 rgba(37,99,235,0)}}",
+    ".fs-caption{position:absolute;width:300px;max-width:78%;background:#fff;color:#0f172a;",
+    "font-size:14px;line-height:1.45;padding:10px 12px;border-radius:10px;z-index:3;",
+    "box-shadow:0 4px 14px rgba(15,23,42,.22);transform:translateX(-50%)}",
+    ".fs-caption .fs-cta{display:inline-block;margin-top:8px;background:var(--fs-accent);color:#fff;",
+    "text-decoration:none;font-weight:600;font-size:13px;padding:7px 12px;border-radius:8px}",
+    ".fs-bar{position:absolute;left:0;bottom:0;height:3px;background:var(--fs-accent);",
+    "transition:width .25s ease;z-index:4}",
+    ".fs-controls{display:flex;align-items:center;gap:10px;margin-top:10px}",
+    ".fs-btn{appearance:none;border:1px solid #e2e8f0;background:#fff;color:#0f172a;",
+    "font-size:14px;font-weight:600;height:34px;padding:0 14px;border-radius:8px;cursor:pointer}",
+    ".fs-btn:hover{border-color:#cbd5e1}",
+    ".fs-btn[disabled]{opacity:.45;cursor:default}",
+    ".fs-next{background:var(--fs-accent);border-color:var(--fs-accent);color:#fff}",
+    ".fs-count{font-size:13px;color:#64748b;margin-left:auto;font-variant-numeric:tabular-nums}",
+    ".fs-dots{display:flex;gap:6px}",
+    ".fs-dot{width:7px;height:7px;border-radius:50%;background:#cbd5e1;border:none;padding:0;cursor:pointer}",
+    ".fs-dot.is-on{background:var(--fs-accent)}",
+    ".fs-root.is-fit{height:100%}.fs-root.is-fit .fs-stage{height:100%}",
+    ".fs-root.is-fit .fs-controls{position:absolute;left:12px;right:12px;bottom:10px;margin:0;",
+    "background:rgba(255,255,255,.92);padding:8px 10px;border-radius:10px;backdrop-filter:blur(6px)}"
+  ].join("");
+
+  var styleInjected = false;
+  function injectCSS(doc) {
+    if (styleInjected) return;
+    var s = doc.createElement("style");
+    s.setAttribute("data-flowshot", "");
+    s.textContent = CSS;
+    (doc.head || doc.documentElement).appendChild(s);
+    styleInjected = true;
+  }
+
+  function clampPct(v) { return Math.max(0, Math.min(100, v)); }
+
+  function el(tag, cls, attrs) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (attrs) for (var k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+
+  // Resolve a step image path against the directory of the demo.json URL.
+  // The base may itself be relative, so absolutize it against the document first.
+  function resolveImage(src, baseUrl) {
+    if (/^([a-z]+:)?\/\//i.test(src) || src.charAt(0) === "/") return src;
+    try {
+      var abs = new URL(baseUrl || ".", document.baseURI).href;
+      return new URL(src, abs).href;
+    } catch (e) { return src; }
+  }
+
+  function Flowshot(container, source, opts) {
+    if (typeof container === "string") container = document.querySelector(container);
+    if (!container) throw new Error("flowshot: container not found");
+    this.container = container;
+    this.opts = opts || {};
+    this.index = 0;
+    this.demo = null;
+    this.baseUrl = "";
+    injectCSS(container.ownerDocument || document);
+
+    var self = this;
+    if (typeof source === "string") {
+      this.baseUrl = source;
+      fetch(source).then(function (r) {
+        if (!r.ok) throw new Error("flowshot: failed to load " + source + " (" + r.status + ")");
+        return r.json();
+      }).then(function (d) { self._init(d); }).catch(function (e) {
+        container.textContent = e.message;
+      });
+    } else {
+      this.baseUrl = this.opts.base || "";
+      this._init(source);
+    }
+  }
+
+  Flowshot.prototype._init = function (demo) {
+    this.demo = demo || {};
+    this.steps = Array.isArray(demo.steps) ? demo.steps : [];
+    if (!this.steps.length) { this.container.textContent = "flowshot: demo has no steps"; return; }
+    this._build();
+    this.goTo(0);
+    if (this.opts.autoplay || this.demo.autoplay) this._startAutoplay();
+  };
+
+  Flowshot.prototype._build = function () {
+    var d = this.demo;
+    var root = el("div", "fs-root" + (this.opts.fit ? " is-fit" : ""), { tabindex: "0", role: "group", "aria-roledescription": "interactive demo" });
+    if (d.title) root.setAttribute("aria-label", d.title);
+    var accent = (d.theme && d.theme.accent) || this.opts.accent;
+    if (accent) root.style.setProperty("--fs-accent", accent);
+    if (d.theme && d.theme.radius != null) root.style.setProperty("--fs-radius", d.theme.radius + "px");
+
+    var stage = el("div", "fs-stage");
+    if (d.size && d.size.width && d.size.height && !this.opts.fit) {
+      stage.style.aspectRatio = d.size.width + " / " + d.size.height;
+    }
+    var img = el("img", "fs-img", { alt: "" });
+    var hotspot = el("button", "fs-hotspot", { type: "button", "aria-label": "Next step" });
+    hotspot.style.display = "none";
+    var caption = el("div", "fs-caption");
+    caption.style.display = "none";
+    var bar = el("div", "fs-bar");
+    stage.appendChild(img);
+    stage.appendChild(hotspot);
+    stage.appendChild(caption);
+    stage.appendChild(bar);
+
+    var controls = el("div", "fs-controls");
+    var prev = el("button", "fs-btn fs-prev", { type: "button", "aria-label": "Previous step" });
+    prev.textContent = "Back";
+    var next = el("button", "fs-btn fs-next", { type: "button", "aria-label": "Next step" });
+    next.textContent = "Next";
+    var dots = el("div", "fs-dots");
+    var count = el("div", "fs-count");
+    controls.appendChild(prev);
+    controls.appendChild(next);
+    controls.appendChild(dots);
+    controls.appendChild(count);
+
+    root.appendChild(stage);
+    root.appendChild(controls);
+    this.container.textContent = "";
+    this.container.appendChild(root);
+
+    this.dom = { root: root, stage: stage, img: img, hotspot: hotspot, caption: caption, bar: bar, prev: prev, next: next, dots: dots, count: count };
+
+    var self = this;
+    hotspot.addEventListener("click", function () { self.next(); });
+    next.addEventListener("click", function () { self.next(); });
+    prev.addEventListener("click", function () { self.prev(); });
+    root.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight" || e.key === "Enter" || e.key === " ") { e.preventDefault(); self.next(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); self.prev(); }
+    });
+    img.addEventListener("load", function () { self._placeCaption(); });
+
+    for (var i = 0; i < this.steps.length; i++) {
+      (function (idx) {
+        var dot = el("button", "fs-dot", { type: "button", "aria-label": "Go to step " + (idx + 1) });
+        dot.addEventListener("click", function () { self.goTo(idx); });
+        dots.appendChild(dot);
+      })(i);
+    }
+  };
+
+  Flowshot.prototype.goTo = function (i) {
+    if (i < 0 || i >= this.steps.length) return;
+    this.index = i;
+    var step = this.steps[i];
+    var dom = this.dom;
+    dom.img.src = resolveImage(step.image, this.baseUrl);
+    dom.img.alt = step.caption || ("Step " + (i + 1));
+
+    if (step.hotspot) {
+      var h = step.hotspot;
+      dom.hotspot.style.display = "block";
+      dom.hotspot.style.left = clampPct(h.x) + "%";
+      dom.hotspot.style.top = clampPct(h.y) + "%";
+      dom.hotspot.style.width = clampPct(h.w) + "%";
+      dom.hotspot.style.height = clampPct(h.h) + "%";
+      dom.hotspot.setAttribute("aria-label", step.caption || "Next step");
+    } else {
+      dom.hotspot.style.display = "none";
+    }
+
+    this._renderCaption(step);
+    this._placeCaption();
+
+    dom.bar.style.width = ((i + 1) / this.steps.length * 100) + "%";
+    dom.count.textContent = (i + 1) + " / " + this.steps.length;
+    dom.prev.disabled = i === 0;
+    dom.next.textContent = i === this.steps.length - 1 ? "Restart" : "Next";
+    var dotEls = dom.dots.children;
+    for (var k = 0; k < dotEls.length; k++) dotEls[k].classList.toggle("is-on", k === i);
+
+    if (typeof this.opts.onStep === "function") this.opts.onStep(i, step);
+  };
+
+  Flowshot.prototype._renderCaption = function (step) {
+    var cap = this.dom.caption;
+    cap.textContent = "";
+    if (!step.caption && !step.cta) { cap.style.display = "none"; return; }
+    cap.style.display = "block";
+    if (step.caption) cap.appendChild(document.createTextNode(step.caption));
+    if (step.cta && step.cta.url) {
+      var a = el("a", "fs-cta", { href: step.cta.url, target: "_blank", rel: "noopener noreferrer" });
+      a.textContent = step.cta.text || "Learn more";
+      cap.appendChild(document.createElement("br"));
+      cap.appendChild(a);
+    }
+  };
+
+  // Anchor the caption near the hotspot, flip above when low, clamp inside the stage.
+  Flowshot.prototype._placeCaption = function () {
+    var step = this.steps[this.index];
+    var cap = this.dom.caption;
+    if (cap.style.display === "none") return;
+    var h = step && step.hotspot;
+    cap.style.bottom = "";
+    cap.style.top = "";
+    if (h) {
+      var cx = clampPct(h.x + h.w / 2);
+      var below = (h.y + h.h) < 62;
+      cap.style.left = cx + "%";
+      if (below) cap.style.top = "calc(" + clampPct(h.y + h.h) + "% + 10px)";
+      else cap.style.bottom = "calc(" + clampPct(100 - h.y) + "% + 10px)";
+    } else {
+      cap.style.left = "50%";
+      cap.style.bottom = "16px";
+    }
+    // Horizontal clamp so the bubble never overflows the stage edges.
+    var stageRect = this.dom.stage.getBoundingClientRect();
+    if (!stageRect.width) return;
+    var capRect = cap.getBoundingClientRect();
+    var leftEdge = capRect.left - stageRect.left;
+    var rightEdge = capRect.right - stageRect.left;
+    var shift = 0;
+    if (leftEdge < 8) shift = 8 - leftEdge;
+    else if (rightEdge > stageRect.width - 8) shift = (stageRect.width - 8) - rightEdge;
+    if (shift) {
+      var basePct = parseFloat(cap.style.left);
+      cap.style.left = "calc(" + basePct + "% + " + Math.round(shift) + "px)";
+    }
+  };
+
+  Flowshot.prototype.next = function () {
+    this._stopAutoplay();
+    if (this.index >= this.steps.length - 1) this.goTo(0);
+    else this.goTo(this.index + 1);
+  };
+  Flowshot.prototype.prev = function () { this._stopAutoplay(); this.goTo(this.index - 1); };
+
+  Flowshot.prototype._startAutoplay = function () {
+    var self = this;
+    var interval = this.opts.interval || this.demo.interval || 3000;
+    this._timer = setInterval(function () {
+      if (self.index >= self.steps.length - 1) { self._stopAutoplay(); return; }
+      self.goTo(self.index + 1);
+    }, interval);
+  };
+  Flowshot.prototype._stopAutoplay = function () { if (this._timer) { clearInterval(this._timer); this._timer = null; } };
+
+  Flowshot.prototype.destroy = function () { this._stopAutoplay(); this.container.textContent = ""; };
+
+  function autoInit() {
+    var nodes = document.querySelectorAll("[data-flowshot]:not([data-fs-ready])");
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      node.setAttribute("data-fs-ready", "");
+      var opts = {
+        autoplay: node.hasAttribute("data-autoplay"),
+        interval: parseInt(node.getAttribute("data-interval"), 10) || undefined,
+        accent: node.getAttribute("data-accent") || undefined
+      };
+      new Flowshot(node, node.getAttribute("data-flowshot"), opts);
+    }
+  }
+
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", autoInit);
+    else autoInit();
+  }
+
+  Flowshot.autoInit = autoInit;
+  global.Flowshot = Flowshot;
+  if (typeof module !== "undefined" && module.exports) module.exports = Flowshot;
+})(typeof window !== "undefined" ? window : this);

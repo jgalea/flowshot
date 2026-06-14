@@ -1,0 +1,26 @@
+{
+  "title": "Add your first feed",
+  "baseUrl": "examples/sample-app",
+  "viewport": { "width": 1280, "height": 800 },
+  "theme": { "accent": "#2563eb" },
+  "steps": [
+    {
+      "goto": "index.html",
+      "caption": "This is your dashboard. Click Add feed to begin.",
+      "click": "#add-feed"
+    },
+    {
+      "caption": "Paste any website or feed address.",
+      "fill": { "selector": "#feed-url", "text": "https://example.com/feed" }
+    },
+    {
+      "caption": "Click Import and tracking starts right away.",
+      "click": "#import"
+    },
+    {
+      "waitFor": "#feed-list .feed",
+      "caption": "Done. Your feed is live and updating.",
+      "cta": { "text": "Build your own with flowshot", "url": "https://github.com/jgalea/flowshot" }
+    }
+  ]
+}

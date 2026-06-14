@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acme Feeds</title>
+<style>
+  :root { --accent:#2563eb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:#0f172a; background:#f1f5f9; }
+  .app { display:grid; grid-template-columns:220px 1fr; min-height:100vh; }
+  .side { background:#0f172a; color:#cbd5e1; padding:22px 18px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:700; color:#fff; font-size:17px; margin-bottom:28px; }
+  .brand .logo { width:26px; height:26px; border-radius:7px; background:var(--accent); display:grid; place-items:center; color:#fff; font-size:15px; }
+  .nav a { display:block; padding:9px 12px; border-radius:8px; color:#cbd5e1; text-decoration:none; font-size:14px; margin-bottom:3px; }
+  .nav a.on, .nav a:hover { background:#1e293b; color:#fff; }
+  .main { padding:30px 36px; }
+  .top { display:flex; align-items:center; margin-bottom:26px; }
+  .top h1 { font-size:22px; margin:0; }
+  .btn { appearance:none; border:none; cursor:pointer; font-weight:600; font-size:14px; border-radius:9px; padding:10px 16px; }
+  .btn.primary { background:var(--accent); color:#fff; margin-left:auto; }
+  .btn.ghost { background:#fff; color:#0f172a; border:1px solid #e2e8f0; }
+  .card { background:#fff; border:1px solid #e8edf3; border-radius:14px; padding:8px; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+  .feed { display:flex; align-items:center; gap:14px; padding:14px 16px; border-radius:10px; }
+  .feed + .feed { border-top:1px solid #f1f5f9; }
+  .feed .dot { width:38px; height:38px; border-radius:9px; background:#eef2ff; color:var(--accent); display:grid; place-items:center; font-weight:700; }
+  .feed .meta b { display:block; font-size:14px; }
+  .feed .meta span { font-size:12px; color:#64748b; }
+  .feed .badge { margin-left:auto; font-size:12px; font-weight:600; color:#16a34a; background:#f0fdf4; padding:4px 9px; border-radius:999px; }
+  .empty { padding:54px 16px; text-align:center; color:#64748b; }
+  .empty svg { opacity:.5; }
+  .overlay { position:fixed; inset:0; background:rgba(15,23,42,.45); display:none; place-items:center; }
+  .overlay.show { display:grid; }
+  .modal { width:440px; max-width:92vw; background:#fff; border-radius:16px; padding:24px; box-shadow:0 24px 60px rgba(15,23,42,.3); }
+  .modal h2 { margin:0 0 4px; font-size:18px; }
+  .modal p { margin:0 0 18px; font-size:13px; color:#64748b; }
+  .modal label { font-size:13px; font-weight:600; display:block; margin-bottom:6px; }
+  .modal input { width:100%; font-size:14px; padding:11px 13px; border:1px solid #d7dee8; border-radius:10px; }
+  .modal input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(37,99,235,.15); }
+  .modal .row { display:flex; gap:10px; margin-top:20px; justify-content:flex-end; }
+  .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:#0f172a; color:#fff; font-size:14px; padding:12px 18px; border-radius:10px; opacity:0; transition:opacity .25s; }
+  .toast.show { opacity:1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="logo">◆</span> Acme Feeds</div>
+    <nav class="nav">
+      <a class="on" href="#">Feeds</a>
+      <a href="#">Discover</a>
+      <a href="#">Saved</a>
+      <a href="#">Settings</a>
+    </nav>
+  </aside>
+  <main class="main">
+    <div class="top">
+      <h1>Your feeds</h1>
+      <button class="btn primary" id="add-feed">+ Add feed</button>
+    </div>
+    <div class="card" id="feed-list">
+      <div class="empty" id="empty">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.6"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5" fill="#94a3b8" stroke="none"/></svg>
+        <p>No feeds yet. Add your first one to get started.</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="overlay" id="modal">
+  <div class="modal">
+    <h2>Add a feed</h2>
+    <p>Paste a website or feed address and we'll start tracking it.</p>
+    <label for="feed-url">Feed address</label>
+    <input id="feed-url" type="text" placeholder="https://example.com/feed" autocomplete="off">
+    <div class="row">
+      <button class="btn ghost" id="cancel">Cancel</button>
+      <button class="btn primary" id="import">Import feed</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Feed imported</div>
+
+<script>
+  var modal = document.getElementById("modal");
+  var toast = document.getElementById("toast");
+  document.getElementById("add-feed").onclick = function () { modal.classList.add("show"); document.getElementById("feed-url").focus(); };
+  document.getElementById("cancel").onclick = function () { modal.classList.remove("show"); };
+  document.getElementById("import").onclick = function () {
+    var url = document.getElementById("feed-url").value || "example.com";
+    var host = url.replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+    modal.classList.remove("show");
+    var empty = document.getElementById("empty");
+    if (empty) empty.remove();
+    var row = document.createElement("div");
+    row.className = "feed";
+    row.innerHTML = '<div class="dot">' + host.charAt(0).toUpperCase() + '</div>' +
+      '<div class="meta"><b>' + host + '</b><span>Updated just now</span></div>' +
+      '<div class="badge">Live</div>';
+    document.getElementById("feed-list").appendChild(row);
+    toast.classList.add("show");
+    setTimeout(function () { toast.classList.remove("show"); }, 2200);
+  };
+</script>
+</body>
+</html>

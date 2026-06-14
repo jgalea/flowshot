@@ -1,0 +1,139 @@
+# flowshot
+
+Self-hosted interactive product demos, built from screenshots. Capture a flow once, embed a clickable walkthrough anywhere. No SaaS, no monthly fee, no vendor lock-in. The embed is plain static files you host yourself, so it never breaks because someone stopped paying.
+
+Live example: https://jgalea.github.io/flowshot/examples/demo/
+
+## How it works
+
+Three independent pieces:
+
+- A capture CLI (Playwright) that runs a flow you describe in a small JSON file, screenshots each step, and places the hotspot on the element you interact with.
+- A player: one dependency-free JavaScript file that renders the captured demo as a clickable walkthrough. Embed it with a single script tag, on WordPress or any static page.
+- A browser editor for touching up captions, CTAs, and hotspot positions after capture.
+
+The output is a folder of PNGs plus one `demo.json`. Drop it on GitHub Pages, Netlify, Cloudflare, an S3 bucket, or your CMS uploads. The player resolves everything relative to that folder.
+
+## Install
+
+```
+npm install -g flowshot
+# or run without installing:
+npx flowshot --help
+```
+
+Capture needs a browser the first time:
+
+```
+npx playwright install chromium
+```
+
+## Quick start
+
+Describe the flow you want to capture:
+
+```json
+{
+  "title": "Add your first feed",
+  "baseUrl": "https://app.example.com",
+  "viewport": { "width": 1280, "height": 800 },
+  "theme": { "accent": "#2563eb" },
+  "steps": [
+    { "goto": "/", "caption": "This is your dashboard. Click Add feed to begin.", "click": "#add-feed" },
+    { "caption": "Paste any address.", "fill": { "selector": "#feed-url", "text": "https://example.com/feed" } },
+    { "caption": "Import it.", "click": "text=Import" },
+    { "waitFor": ".feed", "caption": "Done. Your feed is live.", "cta": { "text": "Try it", "url": "https://example.com" } }
+  ]
+}
+```
+
+Capture, preview, embed:
+
+```
+flowshot capture my-flow.json --out demo
+flowshot preview demo/demo.json
+```
+
+## The flow file
+
+Each step describes one screen plus the action that advances to the next. The screenshot is taken in the state shown; the hotspot is drawn on the element you act on.
+
+| Key | Meaning |
+| --- | --- |
+| `goto` | Navigate to a path (joined with `baseUrl`) or absolute URL before this screen |
+| `click` | Selector to highlight, then click to advance |
+| `fill` | `{ selector, text }` typed before the screenshot so the value is visible |
+| `hover` | Selector to hover (reveal a menu) before the screenshot |
+| `press` | A key to press to advance (e.g. `Enter`) |
+| `waitFor` | Selector to wait for before screenshotting |
+| `caption` | Text shown for this step |
+| `cta` | `{ text, url }` button, typically on the final step |
+
+Selectors are Playwright locators, so `#id`, `.class`, `text=Save`, and `role=button[name="Save"]` all work.
+
+Capture options: `--out <dir>`, `--base <url>`, `--headed`, `--scale <n>` (default 2), `--settle <ms>`, `--pad <px>`.
+
+## Embedding
+
+One script tag and a div. The script injects its own styles and auto-mounts every `[data-flowshot]` element:
+
+```html
+<div data-flowshot="/demos/add-feed/demo.json"></div>
+<script src="/flowshot/flowshot.js"></script>
+```
+
+Where script tags are awkward (some CMSes), use the iframe player instead:
+
+```html
+<iframe src="/flowshot/player.html?demo=/demos/add-feed/demo.json"
+        style="width:100%;aspect-ratio:1280/800;border:0"></iframe>
+```
+
+Programmatic control:
+
+```html
+<div id="demo"></div>
+<script src="/flowshot/flowshot.js"></script>
+<script>
+  new Flowshot("#demo", "/demos/add-feed/demo.json", { accent: "#16a34a", autoplay: false });
+</script>
+```
+
+Optional attributes: `data-autoplay`, `data-interval="3000"`, `data-accent="#16a34a"`.
+
+## The editor
+
+Open `editor/index.html` to adjust a captured demo without re-running it: drag hotspots, rewrite captions, edit CTAs, reorder or delete steps, then download the updated `demo.json`.
+
+```
+flowshot preview demo/demo.json          # serve the demo folder
+# then open editor/index.html?demo=http://localhost:8080/demo.json
+```
+
+## Demo format
+
+```json
+{
+  "title": "Add your first feed",
+  "theme": { "accent": "#2563eb" },
+  "size": { "width": 1280, "height": 800 },
+  "steps": [
+    {
+      "image": "shots/01.png",
+      "caption": "Click Add feed to begin.",
+      "hotspot": { "x": 88.6, "y": 3, "w": 9, "h": 6 },
+      "cta": null
+    }
+  ]
+}
+```
+
+Hotspot coordinates are percentages of the image, so the demo stays aligned at any width. `hotspot` may be `null` for a step with no click target.
+
+## Scope
+
+flowshot covers click-through demos for marketing pages, onboarding, and support. It does not do branching paths, AI voiceover, or built-in analytics. Screenshots are flat images, not captured DOM, so you cannot edit the page text after capture. If you need those, a hosted tool is a better fit. If you want demos you own outright at zero running cost, this is for you.
+
+## License
+
+MIT
