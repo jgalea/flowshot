@@ -130,6 +130,14 @@ flowshot preview demo/demo.json          # serve the demo folder
 
 Hotspot coordinates are percentages of the image, so the demo stays aligned at any width. `hotspot` may be `null` for a step with no click target.
 
+## Alternatives
+
+flowshot competes with hosted interactive-demo tools: Arcade, Supademo, Storylane, and Navattic. Those are more full-featured (branching, AI voiceover, analytics, captured DOM) and need no setup, but the demos you publish run from the vendor's servers. Embeds stop working if you cancel, and you pay every month to keep them alive.
+
+Propels is the closest open-source option, but it depends on an AWS Amplify backend rather than plain static hosting.
+
+flowshot is the choice when you want to own the output outright: capture once, host the static files yourself, pay nothing to keep them running.
+
 ## Scope
 
 flowshot covers click-through demos for marketing pages, onboarding, and support. It does not do branching paths, AI voiceover, or built-in analytics. Screenshots are flat images, not captured DOM, so you cannot edit the page text after capture. If you need those, a hosted tool is a better fit. If you want demos you own outright at zero running cost, this is for you.
