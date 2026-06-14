@@ -134,8 +134,6 @@ Hotspot coordinates are percentages of the image, so the demo stays aligned at a
 
 flowshot competes with hosted interactive-demo tools: Arcade, Supademo, Storylane, and Navattic. Those are more full-featured (branching, AI voiceover, analytics, captured DOM) and need no setup, but the demos you publish run from the vendor's servers. Embeds stop working if you cancel, and you pay every month to keep them alive.
 
-Propels is the closest open-source option, but it depends on an AWS Amplify backend rather than plain static hosting.
-
 flowshot is the choice when you want to own the output outright: capture once, host the static files yourself, pay nothing to keep them running.
 
 ## Scope
