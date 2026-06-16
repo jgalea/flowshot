@@ -150,6 +150,40 @@ Programmatic control:
 
 Optional attributes: `data-autoplay`, `data-interval="3000"`, `data-accent="#16a34a"`.
 
+## Analytics
+
+Use `onEvent(type, payload)` when you mount programmatically:
+
+```html
+<div id="demo"></div>
+<script src="/flowshot/flowshot.js"></script>
+<script>
+  new Flowshot("#demo", "/demos/add-feed/demo.json", {
+    onEvent: function (type, payload) {
+      console.log(type, payload);
+    }
+  });
+</script>
+```
+
+Or add a beacon endpoint to the demo file:
+
+```json
+{
+  "analytics": { "beacon": "https://example.com/flowshot-events" }
+}
+```
+
+For CMS embeds, you can also pass the endpoint on the element:
+
+```html
+<div data-flowshot="/demos/add-feed/demo.json"
+     data-analytics-url="https://example.com/flowshot-events"></div>
+<script src="/flowshot/flowshot.js"></script>
+```
+
+Events are `ready`, `step_view`, `chapter_view`, `cta_click`, `branch_click`, `complete`, and `dropoff`. Beacon delivery uses `navigator.sendBeacon` with a `fetch(..., { keepalive: true })` fallback. Payloads only include the demo title plus step indices, step ids, step types, chapter ids, CTA URLs, and branch labels/targets. Disable analytics with `{ analytics: false }` or `data-analytics="false"`.
+
 ## The editor
 
 Open `editor/index.html` to adjust a captured demo without re-running it: drag hotspots, rewrite captions, edit CTAs, reorder or delete steps, then download the updated `demo.json`.
@@ -200,7 +234,7 @@ flowshot is the choice when you want to own the output outright: capture once, h
 
 ## Scope
 
-flowshot covers click-through demos for marketing pages, onboarding, and support, including simple chapters, overlay cards, branching paths, and native video clips. It does not do AI voiceover or built-in analytics. Screenshots are flat images, not captured DOM, so you cannot edit the page text after capture. If you need those, a hosted tool is a better fit. If you want demos you own outright at zero running cost, this is for you.
+flowshot covers click-through demos for marketing pages, onboarding, and support, including simple chapters, overlay cards, branching paths, native video clips, and lightweight analytics events. It does not do AI voiceover. Screenshots are flat images, not captured DOM, so you cannot edit the page text after capture. If you need those, a hosted tool is a better fit. If you want demos you own outright at zero running cost, this is for you.
 
 ## License
 

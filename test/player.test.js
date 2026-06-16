@@ -1,0 +1,215 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
+
+test("player emits analytics events through onEvent", async () => {
+  const env = await loadPlayer();
+  const events = [];
+  const demo = {
+    title: "Analytics demo",
+    chapters: [
+      { id: "intro", title: "Intro", start: 0 },
+      { id: "finish", title: "Finish", start: 2 }
+    ],
+    steps: [
+      { type: "card", id: "choose", title: "Choose", buttons: [{ text: "Finish", goTo: "#finish" }], chapter: "intro" },
+      { id: "middle", image: "shots/01.png", caption: "Middle" },
+      { id: "done", image: "shots/02.png", caption: "Done", cta: { text: "Open", url: "https://example.com" }, chapter: "finish" }
+    ]
+  };
+
+  const player = new env.Flowshot(env.container, demo, {
+    onEvent: (type, payload) => events.push({ type, payload })
+  });
+
+  assert.deepEqual(events.map((event) => event.type), ["ready", "step_view", "chapter_view"]);
+  assert.equal(events[1].payload.index, 0);
+  assert.equal(events[1].payload.type, "card");
+  assert.equal(events[2].payload.id, "intro");
+
+  findButton(player.dom.card, "Finish").click();
+  assert.deepEqual(events.map((event) => event.type), [
+    "ready", "step_view", "chapter_view", "branch_click", "step_view", "chapter_view", "complete"
+  ]);
+  assert.equal(events[3].payload.goTo, "#finish");
+  assert.equal(events[3].payload.label, "Finish");
+  assert.equal(events[4].payload.index, 2);
+  assert.equal(events[4].payload.id, "done");
+  assert.equal(events[5].payload.id, "finish");
+  assert.equal(events[6].payload.title, "Analytics demo");
+
+  findTag(player.dom.caption, "a").click();
+  assert.equal(events.at(-1).type, "cta_click");
+  assert.equal(events.at(-1).payload.url, "https://example.com");
+
+  env.window.dispatchEvent({ type: "pagehide" });
+  assert.equal(events.at(-1).type, "dropoff");
+  assert.equal(events.at(-1).payload.furthestIndex, 2);
+});
+
+test("player analytics can be disabled", async () => {
+  const env = await loadPlayer();
+  const events = [];
+  new env.Flowshot(env.container, { steps: [{ image: "shots/01.png" }] }, {
+    analytics: false,
+    onEvent: (type) => events.push(type)
+  });
+  assert.deepEqual(events, []);
+});
+
+async function loadPlayer() {
+  const document = new FakeDocument();
+  const window = new FakeWindow(document);
+  const context = {
+    console,
+    document,
+    window,
+    navigator: {},
+    module: { exports: {} },
+    URL,
+    setInterval,
+    clearInterval
+  };
+  context.global = context;
+  vm.createContext(context);
+  const source = await readFile(new URL("../player/flowshot.js", import.meta.url), "utf8");
+  vm.runInContext(source, context);
+  return { Flowshot: context.module.exports, container: document.createElement("div"), document, window };
+}
+
+function findButton(node, text) {
+  return find(node, (child) => child.tagName === "BUTTON" && child.textContent === text);
+}
+
+function findTag(node, tag) {
+  return find(node, (child) => child.tagName === tag.toUpperCase());
+}
+
+function find(node, predicate) {
+  if (predicate(node)) return node;
+  for (const child of node.children || []) {
+    const found = find(child, predicate);
+    if (found) return found;
+  }
+  return null;
+}
+
+class FakeWindow {
+  constructor(document) {
+    this.document = document;
+    this.listeners = {};
+  }
+  addEventListener(type, fn) {
+    (this.listeners[type] ||= []).push(fn);
+  }
+  removeEventListener(type, fn) {
+    this.listeners[type] = (this.listeners[type] || []).filter((item) => item !== fn);
+  }
+  dispatchEvent(event) {
+    (this.listeners[event.type] || []).forEach((fn) => fn(event));
+  }
+  matchMedia() {
+    return { matches: false };
+  }
+  open() {}
+}
+
+class FakeDocument {
+  constructor() {
+    this.baseURI = "http://example.test/demo/";
+    this.readyState = "loading";
+    this.visibilityState = "visible";
+    this.listeners = {};
+    this.head = this.createElement("head");
+    this.documentElement = this.createElement("html");
+  }
+  createElement(tag) {
+    return new FakeElement(tag, this);
+  }
+  createTextNode(text) {
+    const node = new FakeElement("#text", this);
+    node.textContent = text;
+    return node;
+  }
+  addEventListener(type, fn) {
+    (this.listeners[type] ||= []).push(fn);
+  }
+  removeEventListener(type, fn) {
+    this.listeners[type] = (this.listeners[type] || []).filter((item) => item !== fn);
+  }
+  dispatchEvent(event) {
+    (this.listeners[event.type] || []).forEach((fn) => fn(event));
+  }
+}
+
+class FakeElement {
+  constructor(tag, document) {
+    this.tagName = tag.toUpperCase();
+    this.ownerDocument = document;
+    this.children = [];
+    this.parentNode = null;
+    this.attributes = {};
+    this.listeners = {};
+    this.style = {};
+    this.className = "";
+    this.textContent = "";
+    this.classList = {
+      toggle: (name, force) => {
+        const classes = new Set(this.className.split(/\s+/).filter(Boolean));
+        if (force) classes.add(name);
+        else classes.delete(name);
+        this.className = Array.from(classes).join(" ");
+      }
+    };
+  }
+  setAttribute(name, value) {
+    this.attributes[name] = String(value);
+    if (name === "class") this.className = String(value);
+  }
+  getAttribute(name) {
+    return this.attributes[name] ?? null;
+  }
+  hasAttribute(name) {
+    return Object.prototype.hasOwnProperty.call(this.attributes, name);
+  }
+  removeAttribute(name) {
+    delete this.attributes[name];
+    if (name === "src") this.src = "";
+  }
+  appendChild(child) {
+    child.parentNode = this;
+    this.children.push(child);
+    return child;
+  }
+  addEventListener(type, fn) {
+    (this.listeners[type] ||= []).push(fn);
+  }
+  removeEventListener(type, fn) {
+    this.listeners[type] = (this.listeners[type] || []).filter((item) => item !== fn);
+  }
+  dispatchEvent(event) {
+    event.target ||= this;
+    (this.listeners[event.type] || []).forEach((fn) => fn(event));
+  }
+  click() {
+    this.dispatchEvent({ type: "click", target: this });
+  }
+  closest(selector) {
+    const tags = selector.split(",").map((item) => item.trim().toUpperCase());
+    let node = this;
+    while (node) {
+      if (tags.includes(node.tagName)) return node;
+      node = node.parentNode;
+    }
+    return null;
+  }
+  getBoundingClientRect() {
+    return { width: 0, left: 0, right: 0 };
+  }
+  pause() {}
+  load() {}
+  play() {
+    return Promise.resolve();
+  }
+}

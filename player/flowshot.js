@@ -118,6 +118,7 @@
     this.index = 0;
     this.demo = null;
     this.baseUrl = "";
+    this._analytics = { disabled: false, beacon: "", furthestIndex: 0, complete: false, lastChapter: "", dropped: false };
     injectCSS(container.ownerDocument || document);
 
     var self = this;
@@ -139,7 +140,9 @@
     this.demo = demo || {};
     this.steps = Array.isArray(demo.steps) ? demo.steps : [];
     if (!this.steps.length) { this.container.textContent = "flowshot: demo has no steps"; return; }
+    this._setupAnalytics();
     this._build();
+    this._emitEvent("ready", {});
     this.goTo(0);
     if (this.opts.autoplay || this.demo.autoplay) this._startAutoplay();
   };
@@ -280,6 +283,7 @@
     var dotEls = dom.dots.children;
     for (var k = 0; k < dotEls.length; k++) dotEls[k].classList.toggle("is-on", k === i);
     this._updateChapters();
+    this._trackStepView(i, step);
 
     if (typeof this.opts.onStep === "function") this.opts.onStep(i, step);
   };
@@ -350,6 +354,7 @@
     button.textContent = spec.text || "Continue";
     button.addEventListener("click", function () {
       self._stopAutoplay();
+      self._emitEvent("branch_click", { goTo: spec.goTo, label: spec.text || "" });
       self._resolveGoTo(spec.goTo);
     });
     actions.appendChild(button);
@@ -453,6 +458,10 @@
     if (step.cta && step.cta.url) {
       var a = el("a", "fs-cta", { href: step.cta.url, target: "_blank", rel: "noopener noreferrer" });
       a.textContent = step.cta.text || "Learn more";
+      var self = this;
+      a.addEventListener("click", function () {
+        self._emitEvent("cta_click", { url: step.cta.url });
+      });
       cap.appendChild(document.createElement("br"));
       cap.appendChild(a);
     }
@@ -513,9 +522,75 @@
   };
   Flowshot.prototype._stopAutoplay = function () { if (this._timer) { clearInterval(this._timer); this._timer = null; } };
 
+  Flowshot.prototype._setupAnalytics = function () {
+    var disabled = this.opts.analytics === false;
+    if (this.opts.analytics === "false" || this.opts.analytics === "0" || this.opts.analytics === "off") disabled = true;
+    this._analytics = {
+      disabled: disabled,
+      beacon: this.opts.analyticsUrl || (this.demo.analytics && this.demo.analytics.beacon) || "",
+      furthestIndex: 0,
+      complete: false,
+      lastChapter: "",
+      dropped: false
+    };
+    if (disabled) return;
+    var self = this;
+    this._onVisibilityChange = function () {
+      if (document.visibilityState === "hidden") self._sendDropoff();
+    };
+    this._onPageHide = function () { self._sendDropoff(); };
+    if (document.addEventListener) document.addEventListener("visibilitychange", this._onVisibilityChange);
+    if (window.addEventListener) window.addEventListener("pagehide", this._onPageHide);
+  };
+
+  Flowshot.prototype._trackStepView = function (index, step) {
+    if (index > this._analytics.furthestIndex) this._analytics.furthestIndex = index;
+    this._emitEvent("step_view", { index: index, id: step.id || "", type: stepType(step) });
+    var chapter = this._currentChapterId();
+    if (chapter && chapter !== this._analytics.lastChapter) {
+      this._analytics.lastChapter = chapter;
+      this._emitEvent("chapter_view", { id: chapter });
+    }
+    if (index === this.steps.length - 1 && !this._analytics.complete) {
+      this._analytics.complete = true;
+      this._emitEvent("complete", {});
+    }
+  };
+
+  Flowshot.prototype._emitEvent = function (type, payload) {
+    if (this._analytics.disabled) return;
+    var fullPayload = payload || {};
+    fullPayload.title = this.demo.title || "";
+    if (typeof this.opts.onEvent === "function") this.opts.onEvent(type, fullPayload);
+    if (this._analytics.beacon) this._sendBeacon(type, fullPayload);
+  };
+
+  Flowshot.prototype._sendBeacon = function (type, payload) {
+    var body = JSON.stringify({ type: type, payload: payload });
+    if (typeof navigator !== "undefined" && navigator.sendBeacon) {
+      navigator.sendBeacon(this._analytics.beacon, body);
+    } else if (window.fetch) {
+      window.fetch(this._analytics.beacon, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: body,
+        keepalive: true
+      }).catch(function () {});
+    }
+  };
+
+  Flowshot.prototype._sendDropoff = function () {
+    if (this._analytics.dropped) return;
+    this._analytics.dropped = true;
+    this._emitEvent("dropoff", { furthestIndex: this._analytics.furthestIndex });
+  };
+
   Flowshot.prototype.destroy = function () {
     this._stopAutoplay();
     this._stopStepVideo();
+    this._sendDropoff();
+    if (this._onVisibilityChange && document.removeEventListener) document.removeEventListener("visibilitychange", this._onVisibilityChange);
+    if (this._onPageHide && window.removeEventListener) window.removeEventListener("pagehide", this._onPageHide);
     this.container.textContent = "";
   };
 
@@ -527,10 +602,18 @@
       var opts = {
         autoplay: node.hasAttribute("data-autoplay"),
         interval: parseInt(node.getAttribute("data-interval"), 10) || undefined,
-        accent: node.getAttribute("data-accent") || undefined
+        accent: node.getAttribute("data-accent") || undefined,
+        analytics: parseAnalyticsAttr(node.getAttribute("data-analytics")),
+        analyticsUrl: node.getAttribute("data-analytics-url") || undefined
       };
       new Flowshot(node, node.getAttribute("data-flowshot"), opts);
     }
+  }
+
+  function parseAnalyticsAttr(value) {
+    if (value == null || value === "") return undefined;
+    if (value === "false" || value === "0" || value === "off") return false;
+    return true;
   }
 
   if (typeof document !== "undefined") {

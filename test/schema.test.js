@@ -77,6 +77,11 @@ test("demo chapter start must be in range", () => {
   assert.ok(errors.some((e) => e.includes("chapters[0].start")));
 });
 
+test("demo analytics beacon must be a string", () => {
+  const errors = validateDemo({ analytics: { beacon: 123 }, steps: [{ image: "shots/01.png" }] });
+  assert.ok(errors.some((e) => e.includes("analytics.beacon")));
+});
+
 test("demo step missing image fails", () => {
   const errors = validateDemo({ steps: [{ caption: "x" }] });
   assert.ok(errors.some((e) => e.includes("image")));

@@ -59,6 +59,10 @@ export function validateDemo(demo) {
   if (demo.size && (!isPosInt(demo.size.width) || !isPosInt(demo.size.height))) {
     errors.push("size must have positive integer width and height");
   }
+  if (demo.analytics != null) {
+    if (typeof demo.analytics !== "object") errors.push("analytics must be an object");
+    else if (demo.analytics.beacon != null && typeof demo.analytics.beacon !== "string") errors.push("analytics.beacon must be a string");
+  }
   validateChapters(demo, demo.steps.length, errors);
   demo.steps.forEach((step, i) => {
     const at = `steps[${i}]`;
