@@ -12,7 +12,7 @@
     ".fs-root *{box-sizing:border-box}",
     ".fs-stage{position:relative;width:100%;overflow:hidden;border-radius:var(--fs-radius);",
     "background:#0f172a;box-shadow:0 1px 2px rgba(15,23,42,.08),0 8px 24px rgba(15,23,42,.12)}",
-    ".fs-img{display:block;width:100%;height:100%;object-fit:cover;object-position:top left}",
+    ".fs-img,.fs-video{display:block;width:100%;height:100%;object-fit:cover;object-position:top left}",
     ".fs-hotspot{position:absolute;border:2px solid var(--fs-accent);border-radius:8px;",
     "background:rgba(37,99,235,.10);cursor:pointer;padding:0;margin:0;outline:none;",
     "box-shadow:0 0 0 4px rgba(37,99,235,.18);animation:fs-pulse 1.8s ease-out infinite}",
@@ -75,12 +75,22 @@
 
   function clampPct(v) { return Math.max(0, Math.min(100, v)); }
 
-  function stepType(step) { return step && step.type === "card" ? "card" : "shot"; }
+  function stepType(step) {
+    if (step && step.type === "card") return "card";
+    if (step && step.type === "video") return "video";
+    return "shot";
+  }
 
   function isChooserCard(step) { return stepType(step) === "card" && Array.isArray(step.buttons) && step.buttons.length > 0; }
 
+  function isMediaStep(step) { return stepType(step) === "shot" || stepType(step) === "video"; }
+
   function isInteractiveTarget(target) {
     return target && target.closest && target.closest("button,a,input,select,textarea");
+  }
+
+  function prefersReducedMotion() {
+    return typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
   function el(tag, cls, attrs) {
@@ -147,6 +157,8 @@
       stage.style.aspectRatio = d.size.width + " / " + d.size.height;
     }
     var img = el("img", "fs-img", { alt: "" });
+    var video = el("video", "fs-video", { playsinline: "", preload: "metadata" });
+    video.style.display = "none";
     var card = el("div", "fs-card", { hidden: "", "aria-live": "polite" });
     var hotspot = el("button", "fs-hotspot", { type: "button", "aria-label": "Next step" });
     hotspot.style.display = "none";
@@ -154,6 +166,7 @@
     caption.style.display = "none";
     var bar = el("div", "fs-bar");
     stage.appendChild(img);
+    stage.appendChild(video);
     stage.appendChild(card);
     stage.appendChild(hotspot);
     stage.appendChild(caption);
@@ -189,7 +202,7 @@
     this.container.appendChild(root);
 
     this.dom = {
-      root: root, stage: stage, img: img, card: card, hotspot: hotspot, caption: caption, bar: bar,
+      root: root, stage: stage, img: img, video: video, card: card, hotspot: hotspot, caption: caption, bar: bar,
       prev: prev, next: next, dots: dots, count: count, chapterBtn: chapterBtn, chapterMenu: chapterMenu
     };
 
@@ -208,6 +221,11 @@
       else if (e.key === "ArrowLeft") { e.preventDefault(); self.prev(); }
     });
     img.addEventListener("load", function () { self._placeCaption(); });
+    video.addEventListener("loadedmetadata", function () { self._placeCaption(); });
+    video.addEventListener("ended", function () {
+      var step = self.steps[self.index];
+      if (stepType(step) === "video" && step.advanceOnEnd) self.next();
+    });
 
     for (var i = 0; i < this.steps.length; i++) {
       (function (idx) {
@@ -220,19 +238,25 @@
 
   Flowshot.prototype.goTo = function (i) {
     if (i < 0 || i >= this.steps.length) return;
+    this._stopStepVideo();
     this.index = i;
     var step = this.steps[i];
     var dom = this.dom;
     if (stepType(step) === "card") this._renderCard(step);
+    else if (stepType(step) === "video") {
+      this._hideCard();
+      this._renderVideo(step);
+    }
     else {
       this._hideCard();
+      dom.video.style.display = "none";
       dom.img.style.display = "block";
       dom.img.className = "fs-img";
       dom.img.src = resolveImage(step.image, this.baseUrl);
       dom.img.alt = step.caption || ("Step " + (i + 1));
     }
 
-    if (stepType(step) === "shot" && step.hotspot) {
+    if (isMediaStep(step) && step.hotspot) {
       var h = step.hotspot;
       dom.hotspot.style.display = "block";
       dom.hotspot.style.left = clampPct(h.x) + "%";
@@ -244,7 +268,7 @@
       dom.hotspot.style.display = "none";
     }
 
-    if (stepType(step) === "shot") this._renderCaption(step);
+    if (isMediaStep(step)) this._renderCaption(step);
     else dom.caption.style.display = "none";
     this._placeCaption();
 
@@ -267,6 +291,7 @@
     card.removeAttribute("hidden");
     dom.hotspot.style.display = "none";
     dom.caption.style.display = "none";
+    dom.video.style.display = "none";
 
     if (step.background) {
       dom.img.style.display = "block";
@@ -298,6 +323,27 @@
     card.appendChild(inner);
   };
 
+  Flowshot.prototype._renderVideo = function (step) {
+    var dom = this.dom;
+    var video = dom.video;
+    var opts = step.video || {};
+    var reduced = prefersReducedMotion();
+    dom.img.style.display = "none";
+    dom.img.className = "fs-img";
+    video.style.display = "block";
+    video.src = resolveImage(opts.src, this.baseUrl);
+    if (opts.poster) video.poster = resolveImage(opts.poster, this.baseUrl);
+    else video.removeAttribute("poster");
+    video.muted = step.muted !== false;
+    video.loop = step.loop === true;
+    video.controls = step.controls === true || reduced;
+    video.autoplay = step.autoplay !== false && !reduced;
+    if (video.autoplay) {
+      var play = video.play();
+      if (play && play.catch) play.catch(function () {});
+    }
+  };
+
   Flowshot.prototype._appendCardButton = function (actions, spec) {
     var self = this;
     var button = el("button", "fs-card-btn", { type: "button" });
@@ -312,6 +358,15 @@
   Flowshot.prototype._hideCard = function () {
     this.dom.card.textContent = "";
     this.dom.card.setAttribute("hidden", "");
+  };
+
+  Flowshot.prototype._stopStepVideo = function () {
+    if (!this.dom || !this.dom.video) return;
+    var video = this.dom.video;
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    video.style.display = "none";
   };
 
   Flowshot.prototype._resolveGoTo = function (target) {
@@ -458,7 +513,11 @@
   };
   Flowshot.prototype._stopAutoplay = function () { if (this._timer) { clearInterval(this._timer); this._timer = null; } };
 
-  Flowshot.prototype.destroy = function () { this._stopAutoplay(); this.container.textContent = ""; };
+  Flowshot.prototype.destroy = function () {
+    this._stopAutoplay();
+    this._stopStepVideo();
+    this.container.textContent = "";
+  };
 
   function autoInit() {
     var nodes = document.querySelectorAll("[data-flowshot]:not([data-fs-ready])");

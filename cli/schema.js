@@ -3,7 +3,7 @@
 // strings; an empty array means valid.
 
 const ACTION_KEYS = ["goto", "click", "hover", "fill", "press", "waitFor"];
-const STEP_TYPES = ["shot", "card"];
+const STEP_TYPES = ["shot", "card", "video"];
 const BLURS = ["none", "light", "medium", "heavy"];
 
 export function validateFlow(flow) {
@@ -69,16 +69,14 @@ export function validateDemo(demo) {
       validateChapterRef(demo, step, at, errors);
       return;
     }
+    if (step.type === "video") {
+      validateVideoStep(step, at, errors);
+      validateMediaOverlays(step, at, errors);
+      validateChapterRef(demo, step, at, errors);
+      return;
+    }
     if (typeof step.image !== "string" || !step.image) errors.push(`${at}.image is required`);
-    if (step.hotspot != null) {
-      const h = step.hotspot;
-      ["x", "y", "w", "h"].forEach((k) => {
-        if (typeof h[k] !== "number" || h[k] < 0 || h[k] > 100) errors.push(`${at}.hotspot.${k} must be a number in [0,100]`);
-      });
-    }
-    if (step.cta != null && (typeof step.cta !== "object" || typeof step.cta.url !== "string")) {
-      errors.push(`${at}.cta must be { text, url }`);
-    }
+    validateMediaOverlays(step, at, errors);
     validateChapterRef(demo, step, at, errors);
   });
   return errors;
@@ -86,7 +84,7 @@ export function validateDemo(demo) {
 
 function validateStepType(step, at, errors) {
   if (step.type != null && !STEP_TYPES.includes(step.type)) {
-    errors.push(`${at}.type must be "shot" or "card"`);
+    errors.push(`${at}.type must be "shot", "card", or "video"`);
   }
 }
 
@@ -106,6 +104,30 @@ function validateCardStep(step, at, errors) {
       if (typeof button.text !== "string" || !button.text) errors.push(`${btnAt}.text is required`);
       if (!validGoTo(button.goTo)) errors.push(`${btnAt}.goTo must be a step index, #chapterId, next, prev, restart, or http(s) URL`);
     });
+  }
+}
+
+function validateVideoStep(step, at, errors) {
+  if (!step.video || typeof step.video !== "object") {
+    errors.push(`${at}.video must be { src, poster }`);
+  } else {
+    if (typeof step.video.src !== "string" || !step.video.src) errors.push(`${at}.video.src is required`);
+    if (step.video.poster != null && typeof step.video.poster !== "string") errors.push(`${at}.video.poster must be a string`);
+  }
+  ["autoplay", "muted", "loop", "controls", "advanceOnEnd"].forEach((key) => {
+    if (step[key] != null && typeof step[key] !== "boolean") errors.push(`${at}.${key} must be a boolean`);
+  });
+}
+
+function validateMediaOverlays(step, at, errors) {
+  if (step.hotspot != null) {
+    const h = step.hotspot;
+    ["x", "y", "w", "h"].forEach((k) => {
+      if (typeof h[k] !== "number" || h[k] < 0 || h[k] > 100) errors.push(`${at}.hotspot.${k} must be a number in [0,100]`);
+    });
+  }
+  if (step.cta != null && (typeof step.cta !== "object" || typeof step.cta.url !== "string")) {
+    errors.push(`${at}.cta must be { text, url }`);
   }
 }
 

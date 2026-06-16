@@ -70,7 +70,7 @@ Each step describes one screen plus the action that advances to the next. The sc
 | `waitFor` | Selector to wait for before screenshotting |
 | `caption` | Text shown for this step |
 | `cta` | `{ text, url }` button, typically on the final step |
-| `type` | Optional. Omit it or use `"shot"` for the normal screenshot step; use `"card"` for an overlay card |
+| `type` | Optional. Omit it or use `"shot"` for the normal screenshot step; use `"card"` for an overlay card; use `"video"` for a native video step |
 
 Selectors are Playwright locators, so `#id`, `.class`, `text=Save`, and `role=button[name="Save"]` all work.
 
@@ -104,6 +104,23 @@ Add top-level `chapters` to render a chapter menu:
 ```
 
 Card button `goTo` accepts a step index, `#chapterId`, `next`, `prev`, `restart`, or an `http(s)://` URL.
+
+Video steps render a native `<video>` in the same stage as screenshots, so captions and hotspots still overlay correctly:
+
+```json
+{
+  "type": "video",
+  "video": { "src": "media/clip.webm", "poster": "shots/02.png" },
+  "caption": "Watch the import finish.",
+  "autoplay": true,
+  "muted": true,
+  "loop": false,
+  "controls": false,
+  "advanceOnEnd": true
+}
+```
+
+Use `.mp4` or `.webm` for portable embeds. HLS (`.m3u8`) is only supported where the browser can play it natively, such as Safari; flowshot does not bundle hls.js.
 
 ## Embedding
 
@@ -162,12 +179,18 @@ flowshot preview demo/demo.json          # serve the demo folder
       "title": "Choose a path",
       "subtitle": "Branch to the section you need.",
       "buttons": [{ "text": "Intro", "goTo": "#intro" }]
+    },
+    {
+      "type": "video",
+      "video": { "src": "media/clip.webm", "poster": "shots/01.png" },
+      "caption": "Show a short screen recording.",
+      "muted": true
     }
   ]
 }
 ```
 
-Hotspot coordinates are percentages of the image, so the demo stays aligned at any width. `hotspot` may be `null` for a step with no click target. Card steps are overlay slides; buttons can branch to chapters, specific steps, navigation keywords, or external URLs.
+Hotspot coordinates are percentages of the image or video, so the demo stays aligned at any width. `hotspot` may be `null` for a step with no click target. Card steps are overlay slides; buttons can branch to chapters, specific steps, navigation keywords, or external URLs.
 
 ## Alternatives
 
@@ -177,7 +200,7 @@ flowshot is the choice when you want to own the output outright: capture once, h
 
 ## Scope
 
-flowshot covers click-through demos for marketing pages, onboarding, and support, including simple chapters, overlay cards, and branching paths. It does not do AI voiceover, video, or built-in analytics. Screenshots are flat images, not captured DOM, so you cannot edit the page text after capture. If you need those, a hosted tool is a better fit. If you want demos you own outright at zero running cost, this is for you.
+flowshot covers click-through demos for marketing pages, onboarding, and support, including simple chapters, overlay cards, branching paths, and native video clips. It does not do AI voiceover or built-in analytics. Screenshots are flat images, not captured DOM, so you cannot edit the page text after capture. If you need those, a hosted tool is a better fit. If you want demos you own outright at zero running cost, this is for you.
 
 ## License
 

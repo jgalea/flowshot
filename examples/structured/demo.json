@@ -22,7 +22,7 @@
     {
       "id": "finish",
       "title": "Finish",
-      "start": 4
+      "start": 5
     }
   ],
   "steps": [
@@ -74,6 +74,21 @@
         "h": 6.5
       },
       "cta": null,
+      "chapter": "setup"
+    },
+    {
+      "type": "video",
+      "video": {
+        "src": "media/flowshot-demo.webm",
+        "poster": "shots/02.png"
+      },
+      "caption": "Video steps can show a short screen recording with the same overlay system.",
+      "hotspot": null,
+      "autoplay": true,
+      "muted": true,
+      "loop": false,
+      "controls": true,
+      "advanceOnEnd": true,
       "chapter": "setup"
     },
     {

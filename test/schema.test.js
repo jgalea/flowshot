@@ -52,10 +52,17 @@ test("a structured demo with card, chapters, and branching goTo passes", () => {
     steps: [
       { type: "card", title: "Welcome", subtitle: "Pick a path", buttons: [{ text: "Setup", goTo: "#setup" }, { text: "Restart", goTo: "restart" }], chapter: "intro" },
       { image: "shots/01.png", caption: "Linear shot", hotspot: null, chapter: "intro" },
+      { type: "video", video: { src: "media/clip.webm", poster: "shots/01.png" }, caption: "Video", muted: true, advanceOnEnd: true, chapter: "setup" },
       { type: "card", title: "Setup", background: "shots/01.png", blur: "light", buttons: [{ text: "External", goTo: "https://example.com" }], chapter: "setup" }
     ]
   };
   assert.deepEqual(validateDemo(demo), []);
+});
+
+test("demo video step requires video.src and boolean playback flags", () => {
+  const errors = validateDemo({ steps: [{ type: "video", video: { poster: "shots/01.png" }, autoplay: "yes" }] });
+  assert.ok(errors.some((e) => e.includes("video.src")));
+  assert.ok(errors.some((e) => e.includes("autoplay")));
 });
 
 test("demo card validates required fields and goTo shape", () => {
