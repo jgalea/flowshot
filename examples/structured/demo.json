@@ -1,0 +1,94 @@
+{
+  "title": "Structured flowshot demo",
+  "theme": {
+    "accent": "#2563eb"
+  },
+  "size": {
+    "width": 1280,
+    "height": 800
+  },
+  "generator": "flowshot",
+  "chapters": [
+    {
+      "id": "intro",
+      "title": "Intro",
+      "start": 0
+    },
+    {
+      "id": "setup",
+      "title": "Setup path",
+      "start": 2
+    },
+    {
+      "id": "finish",
+      "title": "Finish",
+      "start": 4
+    }
+  ],
+  "steps": [
+    {
+      "type": "card",
+      "title": "Add your first feed",
+      "subtitle": "A structured demo can mix title cards, chapters, screenshots, and branching choices.",
+      "background": "shots/01.png",
+      "blur": "medium",
+      "chapter": "intro"
+    },
+    {
+      "type": "card",
+      "title": "What do you want to do?",
+      "subtitle": "Choose a chapter to jump into the path that matters.",
+      "background": "shots/01.png",
+      "blur": "light",
+      "buttons": [
+        {
+          "text": "Set up a feed",
+          "goTo": "#setup"
+        },
+        {
+          "text": "Skip to finish",
+          "goTo": "#finish"
+        }
+      ],
+      "chapter": "intro"
+    },
+    {
+      "image": "shots/01.png",
+      "caption": "Start on the dashboard and choose Add feed.",
+      "hotspot": {
+        "x": 88.64,
+        "y": 3,
+        "w": 9.02,
+        "h": 6
+      },
+      "cta": null,
+      "chapter": "setup"
+    },
+    {
+      "image": "shots/02.png",
+      "caption": "Paste the source URL. This shot is still the regular linear player behavior.",
+      "hotspot": {
+        "x": 34.22,
+        "y": 48.19,
+        "w": 31.56,
+        "h": 6.5
+      },
+      "cta": null,
+      "chapter": "setup"
+    },
+    {
+      "type": "card",
+      "title": "You reached the finish",
+      "subtitle": "Use the chapter menu or restart button to try a different path.",
+      "background": "shots/02.png",
+      "blur": "heavy",
+      "buttons": [
+        {
+          "text": "Restart",
+          "goTo": "restart"
+        }
+      ],
+      "chapter": "finish"
+    }
+  ]
+}

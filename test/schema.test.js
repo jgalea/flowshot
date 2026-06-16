@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { validateFlow, validateDemo } from "../cli/schema.js";
 
 test("a minimal valid flow passes", () => {
@@ -16,6 +17,21 @@ test("flow step with neither action nor caption fails", () => {
   assert.ok(errors.some((e) => e.includes("nothing to capture")));
 });
 
+test("flow card step can pass through without capture action", () => {
+  const flow = {
+    chapters: [{ id: "intro", title: "Intro", start: 0 }],
+    steps: [
+      {
+        type: "card",
+        title: "Choose a path",
+        buttons: [{ text: "Start", goTo: "next" }],
+        chapter: "intro"
+      }
+    ]
+  };
+  assert.deepEqual(validateFlow(flow), []);
+});
+
 test("flow fill must have selector and text", () => {
   const errors = validateFlow({ steps: [{ fill: { selector: "#a" } }] });
   assert.ok(errors.some((e) => e.includes("fill")));
@@ -26,6 +42,34 @@ test("a valid demo passes", () => {
   assert.deepEqual(validateDemo(demo), []);
 });
 
+test("a structured demo with card, chapters, and branching goTo passes", () => {
+  const demo = {
+    size: { width: 1280, height: 800 },
+    chapters: [
+      { id: "intro", title: "Intro", start: 0 },
+      { id: "setup", title: "Setup", start: 2 }
+    ],
+    steps: [
+      { type: "card", title: "Welcome", subtitle: "Pick a path", buttons: [{ text: "Setup", goTo: "#setup" }, { text: "Restart", goTo: "restart" }], chapter: "intro" },
+      { image: "shots/01.png", caption: "Linear shot", hotspot: null, chapter: "intro" },
+      { type: "card", title: "Setup", background: "shots/01.png", blur: "light", buttons: [{ text: "External", goTo: "https://example.com" }], chapter: "setup" }
+    ]
+  };
+  assert.deepEqual(validateDemo(demo), []);
+});
+
+test("demo card validates required fields and goTo shape", () => {
+  const errors = validateDemo({ steps: [{ type: "card", buttons: [{ text: "Bad", goTo: "elsewhere" }], blur: "max" }] });
+  assert.ok(errors.some((e) => e.includes("title")));
+  assert.ok(errors.some((e) => e.includes("goTo")));
+  assert.ok(errors.some((e) => e.includes("blur")));
+});
+
+test("demo chapter start must be in range", () => {
+  const errors = validateDemo({ chapters: [{ id: "late", title: "Late", start: 2 }], steps: [{ image: "shots/01.png" }] });
+  assert.ok(errors.some((e) => e.includes("chapters[0].start")));
+});
+
 test("demo step missing image fails", () => {
   const errors = validateDemo({ steps: [{ caption: "x" }] });
   assert.ok(errors.some((e) => e.includes("image")));
@@ -34,4 +78,9 @@ test("demo step missing image fails", () => {
 test("demo hotspot out of range fails", () => {
   const errors = validateDemo({ steps: [{ image: "a.png", hotspot: { x: 150, y: 0, w: 5, h: 5 } }] });
   assert.ok(errors.some((e) => e.includes("hotspot.x")));
+});
+
+test("existing linear example demo still validates", async () => {
+  const demo = JSON.parse(await readFile(new URL("../examples/demo/demo.json", import.meta.url), "utf8"));
+  assert.deepEqual(validateDemo(demo), []);
 });

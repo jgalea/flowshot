@@ -32,10 +32,32 @@
     ".fs-btn:hover{border-color:#cbd5e1}",
     ".fs-btn[disabled]{opacity:.45;cursor:default}",
     ".fs-next{background:var(--fs-accent);border-color:var(--fs-accent);color:#fff}",
+    ".fs-menu-wrap{position:relative}",
+    ".fs-menu-btn{width:36px;padding:0;font-size:18px;line-height:1}",
+    ".fs-menu{position:absolute;left:0;bottom:42px;min-width:190px;background:#fff;border:1px solid #e2e8f0;",
+    "border-radius:8px;padding:6px;box-shadow:0 8px 24px rgba(15,23,42,.18);z-index:6}",
+    ".fs-menu[hidden]{display:none}",
+    ".fs-menu button{display:block;width:100%;appearance:none;border:0;background:transparent;color:#0f172a;",
+    "font:inherit;font-size:13px;font-weight:600;text-align:left;padding:8px 10px;border-radius:6px;cursor:pointer}",
+    ".fs-menu button:hover,.fs-menu button.is-on{background:#eff6ff;color:var(--fs-accent)}",
     ".fs-count{font-size:13px;color:#64748b;margin-left:auto;font-variant-numeric:tabular-nums}",
     ".fs-dots{display:flex;gap:6px}",
     ".fs-dot{width:7px;height:7px;border-radius:50%;background:#cbd5e1;border:none;padding:0;cursor:pointer}",
     ".fs-dot.is-on{background:var(--fs-accent)}",
+    ".fs-card{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;",
+    "padding:32px;z-index:2;background:rgba(15,23,42,.72)}",
+    ".fs-card[hidden]{display:none}",
+    ".fs-card-inner{max-width:620px;text-align:center;color:#fff;text-shadow:0 1px 3px rgba(15,23,42,.4)}",
+    ".fs-card-title{font-size:clamp(26px,4vw,44px);line-height:1.08;font-weight:800;margin:0}",
+    ".fs-card-subtitle{font-size:16px;line-height:1.55;margin:12px auto 0;max-width:540px;color:rgba(255,255,255,.9)}",
+    ".fs-card-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:22px}",
+    ".fs-card-btn{appearance:none;border:1px solid rgba(255,255,255,.35);background:#fff;color:#0f172a;",
+    "font-size:14px;font-weight:700;min-height:40px;padding:0 16px;border-radius:8px;cursor:pointer;",
+    "box-shadow:0 8px 20px rgba(15,23,42,.22)}",
+    ".fs-card-btn:hover{border-color:#fff}",
+    ".fs-img.is-blur-light{filter:blur(3px);transform:scale(1.02)}",
+    ".fs-img.is-blur-medium{filter:blur(7px);transform:scale(1.04)}",
+    ".fs-img.is-blur-heavy{filter:blur(12px);transform:scale(1.07)}",
     ".fs-root.is-fit{height:100%}.fs-root.is-fit .fs-stage{height:100%}",
     ".fs-root.is-fit .fs-controls{position:absolute;left:12px;right:12px;bottom:10px;margin:0;",
     "background:rgba(255,255,255,.92);padding:8px 10px;border-radius:10px;backdrop-filter:blur(6px)}"
@@ -52,6 +74,14 @@
   }
 
   function clampPct(v) { return Math.max(0, Math.min(100, v)); }
+
+  function stepType(step) { return step && step.type === "card" ? "card" : "shot"; }
+
+  function isChooserCard(step) { return stepType(step) === "card" && Array.isArray(step.buttons) && step.buttons.length > 0; }
+
+  function isInteractiveTarget(target) {
+    return target && target.closest && target.closest("button,a,input,select,textarea");
+  }
 
   function el(tag, cls, attrs) {
     var n = document.createElement(tag);
@@ -117,12 +147,14 @@
       stage.style.aspectRatio = d.size.width + " / " + d.size.height;
     }
     var img = el("img", "fs-img", { alt: "" });
+    var card = el("div", "fs-card", { hidden: "", "aria-live": "polite" });
     var hotspot = el("button", "fs-hotspot", { type: "button", "aria-label": "Next step" });
     hotspot.style.display = "none";
     var caption = el("div", "fs-caption");
     caption.style.display = "none";
     var bar = el("div", "fs-bar");
     stage.appendChild(img);
+    stage.appendChild(card);
     stage.appendChild(hotspot);
     stage.appendChild(caption);
     stage.appendChild(bar);
@@ -132,9 +164,21 @@
     prev.textContent = "Back";
     var next = el("button", "fs-btn fs-next", { type: "button", "aria-label": "Next step" });
     next.textContent = "Next";
+    var chapterWrap = null;
+    var chapterMenu = null;
+    var chapterBtn = null;
+    if (Array.isArray(d.chapters) && d.chapters.length) {
+      chapterWrap = el("div", "fs-menu-wrap");
+      chapterBtn = el("button", "fs-btn fs-menu-btn", { type: "button", "aria-label": "Chapter menu", "aria-expanded": "false" });
+      chapterBtn.textContent = "\u2630";
+      chapterMenu = el("div", "fs-menu", { hidden: "", "aria-label": "Chapters" });
+      chapterWrap.appendChild(chapterBtn);
+      chapterWrap.appendChild(chapterMenu);
+    }
     var dots = el("div", "fs-dots");
     var count = el("div", "fs-count");
     controls.appendChild(prev);
+    if (chapterWrap) controls.appendChild(chapterWrap);
     controls.appendChild(next);
     controls.appendChild(dots);
     controls.appendChild(count);
@@ -144,13 +188,22 @@
     this.container.textContent = "";
     this.container.appendChild(root);
 
-    this.dom = { root: root, stage: stage, img: img, hotspot: hotspot, caption: caption, bar: bar, prev: prev, next: next, dots: dots, count: count };
+    this.dom = {
+      root: root, stage: stage, img: img, card: card, hotspot: hotspot, caption: caption, bar: bar,
+      prev: prev, next: next, dots: dots, count: count, chapterBtn: chapterBtn, chapterMenu: chapterMenu
+    };
 
     var self = this;
     hotspot.addEventListener("click", function () { self.next(); });
     next.addEventListener("click", function () { self.next(); });
     prev.addEventListener("click", function () { self.prev(); });
+    if (chapterBtn) {
+      chapterBtn.addEventListener("click", function () { self._toggleChapterMenu(); });
+      this._renderChapters();
+    }
     root.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") self._closeChapterMenu();
+      if ((e.key === "Enter" || e.key === " ") && isInteractiveTarget(e.target)) return;
       if (e.key === "ArrowRight" || e.key === "Enter" || e.key === " ") { e.preventDefault(); self.next(); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); self.prev(); }
     });
@@ -170,10 +223,16 @@
     this.index = i;
     var step = this.steps[i];
     var dom = this.dom;
-    dom.img.src = resolveImage(step.image, this.baseUrl);
-    dom.img.alt = step.caption || ("Step " + (i + 1));
+    if (stepType(step) === "card") this._renderCard(step);
+    else {
+      this._hideCard();
+      dom.img.style.display = "block";
+      dom.img.className = "fs-img";
+      dom.img.src = resolveImage(step.image, this.baseUrl);
+      dom.img.alt = step.caption || ("Step " + (i + 1));
+    }
 
-    if (step.hotspot) {
+    if (stepType(step) === "shot" && step.hotspot) {
       var h = step.hotspot;
       dom.hotspot.style.display = "block";
       dom.hotspot.style.left = clampPct(h.x) + "%";
@@ -185,17 +244,149 @@
       dom.hotspot.style.display = "none";
     }
 
-    this._renderCaption(step);
+    if (stepType(step) === "shot") this._renderCaption(step);
+    else dom.caption.style.display = "none";
     this._placeCaption();
 
     dom.bar.style.width = ((i + 1) / this.steps.length * 100) + "%";
     dom.count.textContent = (i + 1) + " / " + this.steps.length;
     dom.prev.disabled = i === 0;
+    dom.next.disabled = isChooserCard(step);
     dom.next.textContent = i === this.steps.length - 1 ? "Restart" : "Next";
     var dotEls = dom.dots.children;
     for (var k = 0; k < dotEls.length; k++) dotEls[k].classList.toggle("is-on", k === i);
+    this._updateChapters();
 
     if (typeof this.opts.onStep === "function") this.opts.onStep(i, step);
+  };
+
+  Flowshot.prototype._renderCard = function (step) {
+    var dom = this.dom;
+    var card = dom.card;
+    card.textContent = "";
+    card.removeAttribute("hidden");
+    dom.hotspot.style.display = "none";
+    dom.caption.style.display = "none";
+
+    if (step.background) {
+      dom.img.style.display = "block";
+      dom.img.className = "fs-img is-blur-" + (step.blur || "medium");
+      dom.img.src = resolveImage(step.background, this.baseUrl);
+      dom.img.alt = "";
+    } else {
+      dom.img.removeAttribute("src");
+      dom.img.style.display = "none";
+      dom.img.className = "fs-img";
+    }
+
+    var inner = el("div", "fs-card-inner");
+    var title = el("h2", "fs-card-title");
+    title.textContent = step.title || "";
+    inner.appendChild(title);
+    if (step.subtitle) {
+      var subtitle = el("p", "fs-card-subtitle");
+      subtitle.textContent = step.subtitle;
+      inner.appendChild(subtitle);
+    }
+    if (Array.isArray(step.buttons) && step.buttons.length) {
+      var actions = el("div", "fs-card-actions");
+      for (var i = 0; i < step.buttons.length; i++) {
+        this._appendCardButton(actions, step.buttons[i]);
+      }
+      inner.appendChild(actions);
+    }
+    card.appendChild(inner);
+  };
+
+  Flowshot.prototype._appendCardButton = function (actions, spec) {
+    var self = this;
+    var button = el("button", "fs-card-btn", { type: "button" });
+    button.textContent = spec.text || "Continue";
+    button.addEventListener("click", function () {
+      self._stopAutoplay();
+      self._resolveGoTo(spec.goTo);
+    });
+    actions.appendChild(button);
+  };
+
+  Flowshot.prototype._hideCard = function () {
+    this.dom.card.textContent = "";
+    this.dom.card.setAttribute("hidden", "");
+  };
+
+  Flowshot.prototype._resolveGoTo = function (target) {
+    if (typeof target === "number") return this.goTo(target);
+    if (target === "next") return this._linearNext();
+    if (target === "prev") return this.prev();
+    if (target === "restart") return this.goTo(0);
+    if (typeof target !== "string") return;
+    if (/^https?:\/\//i.test(target)) {
+      window.open(target, "_blank", "noopener");
+      return;
+    }
+    if (target.charAt(0) === "#") {
+      var id = target.slice(1);
+      var chapters = this.demo && Array.isArray(this.demo.chapters) ? this.demo.chapters : [];
+      for (var i = 0; i < chapters.length; i++) {
+        if (chapters[i].id === id) return this.goTo(chapters[i].start);
+      }
+    }
+  };
+
+  Flowshot.prototype._renderChapters = function () {
+    var self = this;
+    var menu = this.dom.chapterMenu;
+    if (!menu) return;
+    menu.textContent = "";
+    var chapters = this.demo.chapters || [];
+    for (var i = 0; i < chapters.length; i++) {
+      (function (chapter) {
+        var button = el("button", "", { type: "button" });
+        button.textContent = chapter.title;
+        button.addEventListener("click", function () {
+          self._closeChapterMenu();
+          self.goTo(chapter.start);
+        });
+        menu.appendChild(button);
+      })(chapters[i]);
+    }
+  };
+
+  Flowshot.prototype._toggleChapterMenu = function () {
+    if (!this.dom.chapterMenu) return;
+    if (this.dom.chapterMenu.hasAttribute("hidden")) {
+      this.dom.chapterMenu.removeAttribute("hidden");
+      this.dom.chapterBtn.setAttribute("aria-expanded", "true");
+    } else {
+      this._closeChapterMenu();
+    }
+  };
+
+  Flowshot.prototype._closeChapterMenu = function () {
+    if (!this.dom.chapterMenu) return;
+    this.dom.chapterMenu.setAttribute("hidden", "");
+    this.dom.chapterBtn.setAttribute("aria-expanded", "false");
+  };
+
+  Flowshot.prototype._currentChapterId = function () {
+    var step = this.steps[this.index];
+    if (step && step.chapter) return step.chapter;
+    var chapters = this.demo && Array.isArray(this.demo.chapters) ? this.demo.chapters : [];
+    var current = "";
+    for (var i = 0; i < chapters.length; i++) {
+      if (chapters[i].start <= this.index) current = chapters[i].id;
+    }
+    return current;
+  };
+
+  Flowshot.prototype._updateChapters = function () {
+    var menu = this.dom.chapterMenu;
+    if (!menu) return;
+    var active = this._currentChapterId();
+    var chapters = this.demo.chapters || [];
+    for (var i = 0; i < menu.children.length; i++) {
+      menu.children[i].classList.toggle("is-on", chapters[i] && chapters[i].id === active);
+    }
   };
 
   Flowshot.prototype._renderCaption = function (step) {
@@ -247,10 +438,15 @@
 
   Flowshot.prototype.next = function () {
     this._stopAutoplay();
+    if (isChooserCard(this.steps[this.index])) return;
+    this._linearNext();
+  };
+  Flowshot.prototype.prev = function () { this._stopAutoplay(); this.goTo(this.index - 1); };
+
+  Flowshot.prototype._linearNext = function () {
     if (this.index >= this.steps.length - 1) this.goTo(0);
     else this.goTo(this.index + 1);
   };
-  Flowshot.prototype.prev = function () { this._stopAutoplay(); this.goTo(this.index - 1); };
 
   Flowshot.prototype._startAutoplay = function () {
     var self = this;

@@ -3,6 +3,8 @@
 // strings; an empty array means valid.
 
 const ACTION_KEYS = ["goto", "click", "hover", "fill", "press", "waitFor"];
+const STEP_TYPES = ["shot", "card"];
+const BLURS = ["none", "light", "medium", "heavy"];
 
 export function validateFlow(flow) {
   const errors = [];
@@ -17,9 +19,16 @@ export function validateFlow(flow) {
     errors.push("flow.steps must be a non-empty array");
     return errors;
   }
+  validateChapters(flow, flow.steps.length, errors);
   flow.steps.forEach((step, i) => {
     const at = `steps[${i}]`;
     if (!step || typeof step !== "object") { errors.push(`${at} must be an object`); return; }
+    validateStepType(step, at, errors);
+    if (step.type === "card") {
+      validateCardStep(step, at, errors);
+      validateChapterRef(flow, step, at, errors);
+      return;
+    }
     const hasAction = ACTION_KEYS.some((k) => step[k] != null);
     if (!hasAction && !step.caption && !step.cta) {
       errors.push(`${at} has no action and no caption — nothing to capture`);
@@ -35,6 +44,7 @@ export function validateFlow(flow) {
     if (step.cta != null) {
       if (typeof step.cta !== "object" || typeof step.cta.url !== "string") errors.push(`${at}.cta must be { text, url }`);
     }
+    validateChapterRef(flow, step, at, errors);
   });
   return errors;
 }
@@ -49,8 +59,16 @@ export function validateDemo(demo) {
   if (demo.size && (!isPosInt(demo.size.width) || !isPosInt(demo.size.height))) {
     errors.push("size must have positive integer width and height");
   }
+  validateChapters(demo, demo.steps.length, errors);
   demo.steps.forEach((step, i) => {
     const at = `steps[${i}]`;
+    if (!step || typeof step !== "object") { errors.push(`${at} must be an object`); return; }
+    validateStepType(step, at, errors);
+    if (step.type === "card") {
+      validateCardStep(step, at, errors);
+      validateChapterRef(demo, step, at, errors);
+      return;
+    }
     if (typeof step.image !== "string" || !step.image) errors.push(`${at}.image is required`);
     if (step.hotspot != null) {
       const h = step.hotspot;
@@ -61,10 +79,81 @@ export function validateDemo(demo) {
     if (step.cta != null && (typeof step.cta !== "object" || typeof step.cta.url !== "string")) {
       errors.push(`${at}.cta must be { text, url }`);
     }
+    validateChapterRef(demo, step, at, errors);
   });
   return errors;
 }
 
+function validateStepType(step, at, errors) {
+  if (step.type != null && !STEP_TYPES.includes(step.type)) {
+    errors.push(`${at}.type must be "shot" or "card"`);
+  }
+}
+
+function validateCardStep(step, at, errors) {
+  if (typeof step.title !== "string" || !step.title) errors.push(`${at}.title is required for card steps`);
+  if (step.subtitle != null && typeof step.subtitle !== "string") errors.push(`${at}.subtitle must be a string`);
+  if (step.background != null && (typeof step.background !== "string" || !step.background)) errors.push(`${at}.background must be a non-empty string`);
+  if (step.blur != null && !BLURS.includes(step.blur)) errors.push(`${at}.blur must be one of: ${BLURS.join(", ")}`);
+  if (step.buttons != null) {
+    if (!Array.isArray(step.buttons)) {
+      errors.push(`${at}.buttons must be an array`);
+      return;
+    }
+    step.buttons.forEach((button, i) => {
+      const btnAt = `${at}.buttons[${i}]`;
+      if (!button || typeof button !== "object") { errors.push(`${btnAt} must be an object`); return; }
+      if (typeof button.text !== "string" || !button.text) errors.push(`${btnAt}.text is required`);
+      if (!validGoTo(button.goTo)) errors.push(`${btnAt}.goTo must be a step index, #chapterId, next, prev, restart, or http(s) URL`);
+    });
+  }
+}
+
+function validateChapters(doc, stepCount, errors) {
+  if (doc.chapters == null) return;
+  if (!Array.isArray(doc.chapters)) {
+    errors.push("chapters must be an array");
+    return;
+  }
+  const seen = new Set();
+  doc.chapters.forEach((chapter, i) => {
+    const at = `chapters[${i}]`;
+    if (!chapter || typeof chapter !== "object") { errors.push(`${at} must be an object`); return; }
+    if (typeof chapter.id !== "string" || !chapter.id) errors.push(`${at}.id is required`);
+    else if (seen.has(chapter.id)) errors.push(`${at}.id must be unique`);
+    else seen.add(chapter.id);
+    if (typeof chapter.title !== "string" || !chapter.title) errors.push(`${at}.title is required`);
+    if (!isIntInRange(chapter.start, 0, stepCount - 1)) errors.push(`${at}.start must be an in-range step index`);
+  });
+}
+
+function validateChapterRef(doc, step, at, errors) {
+  if (step.chapter == null) return;
+  if (typeof step.chapter !== "string" || !step.chapter) {
+    errors.push(`${at}.chapter must be a string`);
+    return;
+  }
+  if (Array.isArray(doc.chapters) && !doc.chapters.some((chapter) => chapter && chapter.id === step.chapter)) {
+    errors.push(`${at}.chapter must match a chapter id`);
+  }
+}
+
+function validGoTo(goTo) {
+  if (isNonNegInt(goTo)) return true;
+  if (typeof goTo !== "string") return false;
+  if (goTo === "next" || goTo === "prev" || goTo === "restart") return true;
+  if (/^#[A-Za-z0-9_-]+$/.test(goTo)) return true;
+  return /^https?:\/\//i.test(goTo);
+}
+
 function isPosInt(n) {
   return typeof n === "number" && Number.isFinite(n) && n > 0 && Math.floor(n) === n;
+}
+
+function isNonNegInt(n) {
+  return typeof n === "number" && Number.isFinite(n) && n >= 0 && Math.floor(n) === n;
+}
+
+function isIntInRange(n, min, max) {
+  return typeof n === "number" && Number.isFinite(n) && Math.floor(n) === n && n >= min && n <= max;
 }

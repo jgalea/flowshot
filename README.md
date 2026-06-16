@@ -11,7 +11,7 @@ The GIF is a preview. Try the live, clickable version: https://jgalea.github.io/
 Three independent pieces:
 
 - A capture CLI (Playwright) that runs a flow you describe in a small JSON file, screenshots each step, and places the hotspot on the element you interact with.
-- A player: one dependency-free JavaScript file that renders the captured demo as a clickable walkthrough. Embed it with a single script tag, on WordPress or any static page.
+- A player: one dependency-free JavaScript file that renders the captured demo as a clickable walkthrough, with optional chapters, overlay cards, and branching buttons. Embed it with a single script tag, on WordPress or any static page.
 - A browser editor for touching up captions, CTAs, and hotspot positions after capture.
 
 The output is a folder of PNGs plus one `demo.json`. Drop it on GitHub Pages, Netlify, Cloudflare, an S3 bucket, or your CMS uploads. The player resolves everything relative to that folder.
@@ -70,10 +70,40 @@ Each step describes one screen plus the action that advances to the next. The sc
 | `waitFor` | Selector to wait for before screenshotting |
 | `caption` | Text shown for this step |
 | `cta` | `{ text, url }` button, typically on the final step |
+| `type` | Optional. Omit it or use `"shot"` for the normal screenshot step; use `"card"` for an overlay card |
 
 Selectors are Playwright locators, so `#id`, `.class`, `text=Save`, and `role=button[name="Save"]` all work.
 
 Capture options: `--out <dir>`, `--base <url>`, `--headed`, `--scale <n>` (default 2), `--settle <ms>`, `--pad <px>`.
+
+Card steps pass through without taking a screenshot:
+
+```json
+{
+  "type": "card",
+  "title": "What do you want to do?",
+  "subtitle": "Choose a path.",
+  "background": "shots/01.png",
+  "blur": "medium",
+  "buttons": [
+    { "text": "Setup", "goTo": "#setup" },
+    { "text": "Restart", "goTo": "restart" }
+  ]
+}
+```
+
+Add top-level `chapters` to render a chapter menu:
+
+```json
+{
+  "chapters": [
+    { "id": "intro", "title": "Intro", "start": 0 },
+    { "id": "setup", "title": "Setup", "start": 2 }
+  ]
+}
+```
+
+Card button `goTo` accepts a step index, `#chapterId`, `next`, `prev`, `restart`, or an `http(s)://` URL.
 
 ## Embedding
 
@@ -119,28 +149,35 @@ flowshot preview demo/demo.json          # serve the demo folder
   "title": "Add your first feed",
   "theme": { "accent": "#2563eb" },
   "size": { "width": 1280, "height": 800 },
+  "chapters": [{ "id": "intro", "title": "Intro", "start": 0 }],
   "steps": [
     {
       "image": "shots/01.png",
       "caption": "Click Add feed to begin.",
       "hotspot": { "x": 88.6, "y": 3, "w": 9, "h": 6 },
       "cta": null
+    },
+    {
+      "type": "card",
+      "title": "Choose a path",
+      "subtitle": "Branch to the section you need.",
+      "buttons": [{ "text": "Intro", "goTo": "#intro" }]
     }
   ]
 }
 ```
 
-Hotspot coordinates are percentages of the image, so the demo stays aligned at any width. `hotspot` may be `null` for a step with no click target.
+Hotspot coordinates are percentages of the image, so the demo stays aligned at any width. `hotspot` may be `null` for a step with no click target. Card steps are overlay slides; buttons can branch to chapters, specific steps, navigation keywords, or external URLs.
 
 ## Alternatives
 
-flowshot competes with hosted interactive-demo tools: Arcade, Supademo, Storylane, and Navattic. Those are more full-featured (branching, AI voiceover, analytics, captured DOM) and need no setup, but the demos you publish run from the vendor's servers. Embeds stop working if you cancel, and you pay every month to keep them alive.
+flowshot competes with hosted interactive-demo tools: Arcade, Supademo, Storylane, and Navattic. Those are more full-featured (AI voiceover, analytics, captured DOM) and need no setup, but the demos you publish run from the vendor's servers. Embeds stop working if you cancel, and you pay every month to keep them alive.
 
 flowshot is the choice when you want to own the output outright: capture once, host the static files yourself, pay nothing to keep them running.
 
 ## Scope
 
-flowshot covers click-through demos for marketing pages, onboarding, and support. It does not do branching paths, AI voiceover, or built-in analytics. Screenshots are flat images, not captured DOM, so you cannot edit the page text after capture. If you need those, a hosted tool is a better fit. If you want demos you own outright at zero running cost, this is for you.
+flowshot covers click-through demos for marketing pages, onboarding, and support, including simple chapters, overlay cards, and branching paths. It does not do AI voiceover, video, or built-in analytics. Screenshots are flat images, not captured DOM, so you cannot edit the page text after capture. If you need those, a hosted tool is a better fit. If you want demos you own outright at zero running cost, this is for you.
 
 ## License
 
