@@ -226,6 +226,75 @@
     background:var(--accent);
     cursor:nwse-resize;
   }
+  .ann {
+    position:absolute;
+    border:2px solid var(--ann-color,#2563eb);
+    color:#fff;
+    cursor:move;
+    box-shadow:0 0 0 3px rgba(255,255,255,.28);
+  }
+  .ann.box {
+    border-radius:7px;
+    background:rgba(37,99,235,.12);
+  }
+  .ann.label {
+    display:grid;
+    align-content:center;
+    min-width:44px;
+    min-height:24px;
+    padding:4px 7px;
+    border:0;
+    border-radius:8px;
+    background:var(--ann-color,#2563eb);
+    font-size:12px;
+    font-weight:800;
+    line-height:1.25;
+    overflow-wrap:anywhere;
+  }
+  .ann.arrow {
+    border:0;
+    box-shadow:none;
+  }
+  .ann.arrow svg {
+    display:block;
+    width:100%;
+    height:100%;
+    overflow:visible;
+  }
+  .ann.arrow line {
+    stroke:var(--ann-color,#2563eb);
+    stroke-width:4;
+    stroke-linecap:round;
+  }
+  .ann .grip {
+    position:absolute;
+    right:-7px;
+    bottom:-7px;
+    width:14px;
+    height:14px;
+    border-radius:50%;
+    border:2px solid #fff;
+    background:var(--ann-color,#2563eb);
+    cursor:nwse-resize;
+  }
+  .focus-dot {
+    position:absolute;
+    width:18px;
+    height:18px;
+    border-radius:50%;
+    border:2px solid #fff;
+    background:var(--accent);
+    box-shadow:0 5px 16px rgba(15,23,42,.32);
+    transform:translate(-50%,-50%);
+    cursor:move;
+  }
+  .focus-dot:after {
+    content:"";
+    position:absolute;
+    inset:5px;
+    border-radius:50%;
+    background:#fff;
+  }
   .caption {
     position:absolute;
     left:50%;
@@ -293,6 +362,20 @@
     align-items:end;
     margin-top:8px;
   }
+  .variable-row {
+    display:grid;
+    grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr) auto;
+    gap:8px;
+    align-items:end;
+    margin-top:8px;
+  }
+  .annotation-row {
+    display:grid;
+    grid-template-columns:90px minmax(0,1fr) 54px auto;
+    gap:8px;
+    align-items:end;
+    margin-top:8px;
+  }
   .button-row {
     display:grid;
     grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;
@@ -313,6 +396,26 @@
     cursor:pointer;
   }
   .small-btn.warn { color:var(--bad); border-color:#fecaca; }
+  .token-tools {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;
+    gap:6px;
+    align-items:center;
+    margin-top:6px;
+  }
+  .token-tools input, .token-tools select {
+    min-height:30px;
+    border:1px solid #cfd8e6;
+    border-radius:8px;
+    padding:5px 8px;
+    font-size:12px;
+  }
+  .token-tools .small-btn {
+    height:30px;
+    min-width:32px;
+    padding:0 7px;
+    font-size:12px;
+  }
   .hint { margin-top:8px; color:#64748b; font-size:12px; line-height:1.45; }
   .status {
     margin-top:12px;
@@ -380,7 +483,7 @@
   @media(max-width:760px) {
     header { height:auto; padding:12px; flex-wrap:wrap; }
     .app { grid-template-columns:1fr; padding:10px; }
-    .canvas-head, .grid-2, .grid-3, .chapter-row, .button-row, .mini-row { grid-template-columns:1fr; }
+    .canvas-head, .grid-2, .grid-3, .chapter-row, .button-row, .mini-row, .variable-row, .annotation-row, .token-tools { grid-template-columns:1fr; }
     .stage { min-height:220px; }
   }
 </style>
@@ -399,6 +502,8 @@
 <script src="../player/flowshot.js"></script>
 <script>
 var BLURS = ["none", "light", "medium", "heavy"];
+var FOCUS_STYLES = ["hotspot", "cursor", "zoom", "spotlight"];
+var ANNOTATION_TYPES = ["box", "arrow", "label"];
 var PRESETS = {
   none: { label: "None", accent: "#2563eb" },
   aggregator: { label: "Aggregator", accent: "#3D6B5E" },
@@ -414,8 +519,11 @@ var lastValidation = ["No demo loaded"];
 function defaultDemo() {
   return {
     title: "Untitled flowshot",
+    description: "",
+    poster: "",
     theme: { preset: "aggregator" },
     size: { width: 1280, height: 800 },
+    variables: {},
     chapters: [{ id: "intro", title: "Intro", start: 0 }],
     steps: [
       {
@@ -464,6 +572,7 @@ function normalize() {
   if (!Array.isArray(state.steps)) state.steps = [];
   if (!state.steps.length) state.steps.push(newStep("shot"));
   if (!Array.isArray(state.chapters)) state.chapters = [];
+  if (state.variables != null && (!state.variables || typeof state.variables !== "object" || Array.isArray(state.variables))) state.variables = {};
   current = clamp(current, 0, state.steps.length - 1);
 }
 
@@ -574,6 +683,7 @@ function renderWorkspace() {
   var ti = el("input"); ti.value = state.title || ""; ti.placeholder = "Demo title";
   ti.addEventListener("input", function () { state.title = ti.value; refreshAll(); });
   title.appendChild(ti);
+  title.appendChild(tokenTools(ti, function (value) { state.title = value; refreshAll(); }));
   head.appendChild(title);
   var theme = el("div", "theme-select");
   var sw = el("span", "swatch", { id: "themeSwatch" });
@@ -620,11 +730,13 @@ function renderStepGroup() {
     else delete step.chapter;
     refreshAll();
   }));
+  group.appendChild(focusGroup(step));
   var kind = stepKind(step);
   if (kind === "shot") appendShotFields(group, step);
   else if (kind === "video") appendVideoFields(group, step);
   else if (kind === "form") appendFormFields(group, step);
   else appendCardFields(group, step);
+  group.appendChild(annotationGroup(step));
 
   var nav = el("div", "toolbar group");
   nav.appendChild(button("Move up", current === 0, function () { swap(current, current - 1); }));
@@ -639,6 +751,86 @@ function renderStepGroup() {
   return group;
 }
 
+function focusGroup(step) {
+  var group = el("div", "group");
+  group.appendChild(groupTitle("Focus"));
+  group.appendChild(fieldSelect("Style", step.focus || "hotspot", FOCUS_STYLES.map(function (style) { return [style, style]; }), function (value) {
+    if (value && value !== "hotspot") step.focus = value;
+    else delete step.focus;
+    refreshAll();
+  }));
+  group.appendChild(fieldInput("Zoom level", step.zoomLevel == null ? "" : step.zoomLevel, function (value) {
+    if (value === "") delete step.zoomLevel;
+    else step.zoomLevel = Number(value);
+    refreshAll();
+  }, "1.7"));
+  group.appendChild(checkField("Set custom focus point", !!step.focusPoint, function (checked) {
+    if (checked) step.focusPoint = step.focusPoint || focusCenter(step);
+    else delete step.focusPoint;
+    render();
+  }));
+  if (step.focusPoint) {
+    group.appendChild(elGrid([
+      fieldInput("Focus X %", step.focusPoint.x, function (value) { step.focusPoint.x = Number(value); refreshAll(); }),
+      fieldInput("Focus Y %", step.focusPoint.y, function (value) { step.focusPoint.y = Number(value); refreshAll(); })
+    ], "grid-2"));
+    group.appendChild(hint("Drag the focus dot on the stage to place zoom, cursor, or spotlight focus."));
+  }
+  return group;
+}
+
+function annotationGroup(step) {
+  var group = el("div", "group");
+  group.appendChild(groupTitle("Annotations"));
+  if (!Array.isArray(step.annotations) || !step.annotations.length) {
+    group.appendChild(hint("Add boxes, arrows, or labels, then drag them on the stage. Coordinates export as normalized percentages."));
+  }
+  if (!Array.isArray(step.annotations)) step.annotations = [];
+  step.annotations.forEach(function (annotation, i) {
+    var row = el("div", "annotation-row");
+    row.appendChild(compactSelect("Type", annotation.type || "box", ANNOTATION_TYPES.map(function (type) { return [type, type]; }), function (value) {
+      annotation.type = value;
+      if (value === "label" && !annotation.text) annotation.text = "Label";
+      refreshAll();
+    }));
+    row.appendChild(compactInput("Text", annotation.text || "", function (value) {
+      if (value) annotation.text = value;
+      else delete annotation.text;
+      refreshAll();
+    }, true));
+    row.appendChild(compactColor("Color", annotation.color || "#2563eb", function (value) {
+      annotation.color = value || "#2563eb";
+      refreshAll();
+    }));
+    row.appendChild(smallButton("x", false, function () {
+      step.annotations.splice(i, 1);
+      render();
+    }, "warn"));
+    group.appendChild(row);
+  });
+  var tools = el("div", "toolbar");
+  ANNOTATION_TYPES.forEach(function (type) {
+    tools.appendChild(button("Add " + type, false, function () {
+      step.annotations = step.annotations || [];
+      step.annotations.push(newAnnotation(type));
+      render();
+    }));
+  });
+  group.appendChild(tools);
+  return group;
+}
+
+function newAnnotation(type) {
+  var spec = { type: type, x: 24, y: 24, w: type === "label" ? 18 : 24, h: type === "label" ? 8 : 14, color: "#2563eb" };
+  if (type === "label") spec.text = "Label";
+  return spec;
+}
+
+function focusCenter(step) {
+  if (step && step.hotspot) return { x: round(step.hotspot.x + step.hotspot.w / 2), y: round(step.hotspot.y + step.hotspot.h / 2) };
+  return { x: 50, y: 50 };
+}
+
 function appendShotFields(group, step) {
   group.appendChild(fieldInput("Image", step.image || "", function (value) { step.image = value; refreshAll(); }, "shots/01.png"));
   group.appendChild(fieldText("Caption", step.caption || "", function (value) { step.caption = value; refreshAll(); }));
@@ -647,7 +839,7 @@ function appendShotFields(group, step) {
     step.cta.text = value;
     if (!step.cta.text && !step.cta.url) step.cta = null;
     refreshAll();
-  }));
+  }, "", true));
   group.appendChild(fieldInput("CTA URL", (step.cta && step.cta.url) || "", function (value) {
     step.cta = step.cta || {};
     step.cta.url = value;
@@ -680,7 +872,7 @@ function appendVideoFields(group, step) {
 }
 
 function appendCardFields(group, step) {
-  group.appendChild(fieldInput("Title", step.title || "", function (value) { step.title = value; refreshAll(); }));
+  group.appendChild(fieldInput("Title", step.title || "", function (value) { step.title = value; refreshAll(); }, "", true));
   group.appendChild(fieldText("Subtitle", step.subtitle || "", function (value) { step.subtitle = value; refreshAll(); }));
   group.appendChild(fieldInput("Background image", step.background || "", function (value) { step.background = value; refreshAll(); }, "shots/01.png"));
   group.appendChild(fieldSelect("Blur", step.blur || "medium", BLURS.map(function (b) { return [b, b]; }), function (value) { step.blur = value; refreshAll(); }));
@@ -700,13 +892,13 @@ function appendFormFields(group, step) {
   step.type = "form";
   if (!Array.isArray(step.fields)) step.fields = [];
   step.submit = step.submit || { text: "Submit" };
-  group.appendChild(fieldInput("Title", step.title || "", function (value) { step.title = value; refreshAll(); }));
+  group.appendChild(fieldInput("Title", step.title || "", function (value) { step.title = value; refreshAll(); }, "", true));
   group.appendChild(fieldText("Subtitle", step.subtitle || "", function (value) { step.subtitle = value; refreshAll(); }));
   var fg = el("div", "group");
   fg.appendChild(groupTitle("Fields"));
   step.fields.forEach(function (field, i) {
     var row = el("div", "mini-row");
-    row.appendChild(compactInput("Label", field.label || "", function (value) { field.label = value; refreshAll(); }));
+    row.appendChild(compactInput("Label", field.label || "", function (value) { field.label = value; refreshAll(); }, true));
     row.appendChild(compactInput("Name", field.name || "", function (value) { field.name = value; refreshAll(); }));
     row.appendChild(smallButton("x", false, function () { step.fields.splice(i, 1); render(); }, "warn"));
     fg.appendChild(row);
@@ -722,7 +914,7 @@ function appendFormFields(group, step) {
     step.submit = step.submit || {};
     step.submit.text = value || "Submit";
     refreshAll();
-  }));
+  }, "", true));
   sg.appendChild(fieldInput("Action URL", (step.submit && step.submit.action) || "", function (value) {
     step.submit = step.submit || {};
     if (value) step.submit.action = value;
@@ -739,7 +931,7 @@ function buttonList(step) {
   if (!Array.isArray(step.buttons)) step.buttons = [];
   step.buttons.forEach(function (buttonSpec, i) {
     var row = el("div", "button-row");
-    row.appendChild(compactInput("Label", buttonSpec.text || "", function (value) { buttonSpec.text = value; refreshAll(); }));
+    row.appendChild(compactInput("Label", buttonSpec.text || "", function (value) { buttonSpec.text = value; refreshAll(); }, true));
     row.appendChild(compactGoTo("Go to", buttonSpec.goTo == null ? "next" : buttonSpec.goTo, function (value) { buttonSpec.goTo = value; refreshAll(); }));
     row.appendChild(smallButton("x", false, function () { step.buttons.splice(i, 1); render(); }, "warn"));
     group.appendChild(row);
@@ -781,6 +973,8 @@ function renderChapterGroup() {
 function renderDocumentGroup() {
   var group = el("div", "group");
   group.appendChild(groupTitle("Demo"));
+  group.appendChild(fieldText("Description", state.description || "", function (value) { state.description = value; refreshAll(); }));
+  group.appendChild(fieldInput("Poster image", state.poster || "", function (value) { state.poster = value; refreshAll(); }, "shots/share.png"));
   var size = state.size || {};
   group.appendChild(elGrid([
     fieldInput("Width", size.width || "", function (value) { state.size = state.size || {}; state.size.width = value === "" ? "" : Number(value); refreshAll(); }),
@@ -791,7 +985,42 @@ function renderDocumentGroup() {
     else state.analytics = { beacon: value };
     refreshAll();
   }, "https://example.com/analytics"));
+  group.appendChild(variableEditor());
   group.appendChild(hint("Validation below mirrors cli/schema.js. Export stays disabled until the current demo passes."));
+  return group;
+}
+
+function variableEditor() {
+  var group = el("div", "group");
+  group.appendChild(groupTitle("Variables"));
+  state.variables = state.variables || {};
+  var keys = Object.keys(state.variables);
+  if (!keys.length) group.appendChild(hint("Define defaults for tokens like {{company}} or {{company|your team}}. URL params override these defaults in the player."));
+  keys.forEach(function (key) {
+    var row = el("div", "variable-row");
+    row.appendChild(compactInput("Name", key, function (value) {
+      var next = slugVar(value);
+      if (!next || next === key) return;
+      state.variables[next] = state.variables[key];
+      delete state.variables[key];
+      render();
+    }));
+    row.appendChild(compactInput("Default", state.variables[key], function (value) {
+      state.variables[key] = coerceVariableDefault(value);
+      refreshAll();
+    }));
+    row.appendChild(smallButton("x", false, function () {
+      delete state.variables[key];
+      render();
+    }, "warn"));
+    group.appendChild(row);
+  });
+  group.appendChild(button("Add variable", false, function () {
+    var id = uniqueVariableName("company");
+    state.variables[id] = "Acme";
+    render();
+  }));
+  group.appendChild(hint("Use the token controls on title, caption, label, and subtitle fields to insert {{var}} or {{var|fallback}}."));
   return group;
 }
 
@@ -840,6 +1069,8 @@ function renderStage() {
   if (kind === "shot") renderMediaStage(stage, step, step.image, false);
   else if (kind === "video") renderMediaStage(stage, step, step.video && (step.video.poster || step.video.src), true);
   else renderCardStage(stage, step, kind === "form");
+  renderAnnotations(stage, step);
+  renderFocusMarker(stage, step);
 }
 
 function renderMediaStage(stage, step, src, isVideo) {
@@ -919,6 +1150,43 @@ function renderCardStage(stage, step, isForm) {
   stage.appendChild(card);
 }
 
+function renderAnnotations(stage, step) {
+  var anns = Array.isArray(step.annotations) ? step.annotations : [];
+  anns.forEach(function (annotation) {
+    var type = annotation.type === "arrow" || annotation.type === "label" ? annotation.type : "box";
+    var node = el("div", "ann " + type);
+    node.style.setProperty("--ann-color", annotation.color || "#2563eb");
+    placeBox(node, annotation);
+    if (type === "label") {
+      node.textContent = annotation.text || "Label";
+    } else if (type === "arrow") {
+      var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 100 100");
+      svg.setAttribute("preserveAspectRatio", "none");
+      var line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", "0");
+      line.setAttribute("y1", "0");
+      line.setAttribute("x2", "100");
+      line.setAttribute("y2", "100");
+      svg.appendChild(line);
+      node.appendChild(svg);
+    }
+    var grip = el("div", "grip");
+    node.appendChild(grip);
+    stage.appendChild(node);
+    enableBoxDrag(node, grip, stage, annotation);
+  });
+}
+
+function renderFocusMarker(stage, step) {
+  if (!step.focusPoint) return;
+  var dot = el("div", "focus-dot", { title: "Focus point" });
+  dot.style.left = clamp(step.focusPoint.x, 0, 100) + "%";
+  dot.style.top = clamp(step.focusPoint.y, 0, 100) + "%";
+  stage.appendChild(dot);
+  enablePointDrag(dot, stage, step.focusPoint);
+}
+
 function scheduleLivePreview() {
   clearTimeout(liveTimer);
   liveTimer = setTimeout(renderLivePreview, 140);
@@ -979,12 +1247,26 @@ function buildExportDemo() {
   normalize();
   var out = clone(state);
   if (!out.title) delete out.title;
+  if (!out.description) delete out.description;
+  if (!out.poster) delete out.poster;
   if (out.theme) {
     if (!out.theme.preset) delete out.theme.preset;
     if (!Object.keys(out.theme).length) delete out.theme;
   }
   if (out.analytics && !out.analytics.beacon) delete out.analytics;
   if (out.size && (out.size.width === "" || out.size.height === "")) delete out.size;
+  if (out.variables) {
+    Object.keys(out.variables).forEach(function (key) {
+      var cleanKey = slugVar(key);
+      if (!cleanKey) {
+        delete out.variables[key];
+      } else if (cleanKey !== key) {
+        out.variables[cleanKey] = out.variables[key];
+        delete out.variables[key];
+      }
+    });
+    if (!Object.keys(out.variables).length) delete out.variables;
+  }
   if (Array.isArray(out.chapters) && !out.chapters.length) delete out.chapters;
   if (Array.isArray(out.chapters)) {
     out.chapters.forEach(function (chapter) {
@@ -999,6 +1281,7 @@ function buildExportDemo() {
 function cleanStep(step) {
   var out = clone(step);
   var kind = stepKind(out);
+  cleanCommonStep(out);
   if (!out.chapter) delete out.chapter;
   if (kind === "shot") {
     delete out.type; delete out.video; delete out.title; delete out.subtitle; delete out.background; delete out.blur; delete out.buttons; delete out.form; delete out.fields; delete out.submit;
@@ -1046,6 +1329,35 @@ function cleanStep(step) {
   });
   delete out.form;
   return out;
+}
+
+function cleanCommonStep(out) {
+  if (!out.focus) delete out.focus;
+  if (out.zoomLevel === "" || out.zoomLevel == null) delete out.zoomLevel;
+  else out.zoomLevel = Number(out.zoomLevel);
+  if (out.focusPoint) {
+    out.focusPoint.x = Number(out.focusPoint.x);
+    out.focusPoint.y = Number(out.focusPoint.y);
+  } else {
+    delete out.focusPoint;
+  }
+  if (Array.isArray(out.annotations)) {
+    out.annotations = out.annotations.map(function (annotation) {
+      var next = {
+        type: annotation.type === "arrow" || annotation.type === "label" ? annotation.type : "box",
+        x: Number(annotation.x),
+        y: Number(annotation.y),
+        w: Number(annotation.w),
+        h: Number(annotation.h)
+      };
+      if (annotation.text) next.text = annotation.text;
+      if (annotation.color) next.color = annotation.color;
+      return next;
+    });
+    if (!out.annotations.length) delete out.annotations;
+  } else {
+    delete out.annotations;
+  }
 }
 
 function normalizeGoTo(value) {
@@ -1150,6 +1462,13 @@ function placeHot(hot, h) {
   hot.style.height = h.h + "%";
 }
 
+function placeBox(node, box) {
+  node.style.left = box.x + "%";
+  node.style.top = box.y + "%";
+  node.style.width = box.w + "%";
+  node.style.height = box.h + "%";
+}
+
 function enableDrag(hot, grip, stage, step) {
   var mode = null, sx = 0, sy = 0, orig = null;
   function rect() { return stage.getBoundingClientRect(); }
@@ -1183,34 +1502,132 @@ function enableDrag(hot, grip, stage, step) {
   window.addEventListener("mouseup", function () { mode = null; });
 }
 
-function fieldInput(label, value, onInput, placeholder) {
+function enableBoxDrag(node, grip, stage, box) {
+  var mode = null, sx = 0, sy = 0, orig = null;
+  function rect() { return stage.getBoundingClientRect(); }
+  function down(e, nextMode) {
+    mode = nextMode;
+    sx = e.clientX;
+    sy = e.clientY;
+    orig = Object.assign({}, box);
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  node.addEventListener("mousedown", function (e) { down(e, "move"); });
+  grip.addEventListener("mousedown", function (e) { down(e, "resize"); });
+  window.addEventListener("mousemove", function (e) {
+    if (!mode) return;
+    var r = rect();
+    var dx = (e.clientX - sx) / r.width * 100;
+    var dy = (e.clientY - sy) / r.height * 100;
+    if (mode === "move") {
+      box.x = round(clamp(orig.x + dx, 0, 100 - box.w));
+      box.y = round(clamp(orig.y + dy, 0, 100 - box.h));
+    } else {
+      box.w = round(clamp(orig.w + dx, 2, 100 - box.x));
+      box.h = round(clamp(orig.h + dy, 2, 100 - box.y));
+    }
+    placeBox(node, box);
+    updateValidation();
+    scheduleLivePreview();
+  });
+  window.addEventListener("mouseup", function () { mode = null; });
+}
+
+function enablePointDrag(node, stage, point) {
+  var moving = false;
+  function move(e) {
+    if (!moving) return;
+    var r = stage.getBoundingClientRect();
+    point.x = round(clamp((e.clientX - r.left) / r.width * 100, 0, 100));
+    point.y = round(clamp((e.clientY - r.top) / r.height * 100, 0, 100));
+    node.style.left = point.x + "%";
+    node.style.top = point.y + "%";
+    updateValidation();
+    scheduleLivePreview();
+  }
+  node.addEventListener("mousedown", function (e) {
+    moving = true;
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  window.addEventListener("mousemove", move);
+  window.addEventListener("mouseup", function () { moving = false; });
+}
+
+function fieldInput(label, value, onInput, placeholder, allowTokens) {
   var input = el("input");
   input.value = value == null ? "" : value;
   input.placeholder = placeholder || "";
   input.addEventListener("input", function () { onInput(input.value); });
-  return fieldWrap(label, input);
+  return fieldWrap(label, input, allowTokens ? tokenTools(input, onInput) : null);
 }
 
 function fieldText(label, value, onInput) {
   var input = el("textarea");
   input.value = value == null ? "" : value;
   input.addEventListener("input", function () { onInput(input.value); });
-  return fieldWrap(label, input);
+  return fieldWrap(label, input, tokenTools(input, onInput));
 }
 
 function fieldSelect(label, value, opts, onChange) {
   return fieldWrap(label, select(value, opts, onChange));
 }
 
-function compactInput(label, value, onInput) {
+function compactInput(label, value, onInput, allowTokens) {
   var input = el("input");
   input.value = value == null ? "" : value;
   input.addEventListener("input", function () { onInput(input.value); });
-  return compactWrap(label, input);
+  return compactWrap(label, input, allowTokens ? tokenTools(input, onInput) : null);
 }
 
 function compactSelect(label, value, opts, onChange) {
   return compactWrap(label, select(value, opts, onChange));
+}
+
+function compactColor(label, value, onInput) {
+  var input = el("input");
+  input.type = "color";
+  input.value = /^#[0-9a-f]{6}$/i.test(String(value || "")) ? value : "#2563eb";
+  input.addEventListener("input", function () { onInput(input.value); });
+  return compactWrap(label, input);
+}
+
+function tokenTools(input, onInput) {
+  var tools = el("div", "token-tools");
+  var opts = variableOptions();
+  var vars = select(opts[0][0], opts, function () {});
+  var fallback = el("input");
+  fallback.placeholder = "Fallback";
+  var add = smallButton("{{}}", opts[0][0] === "", function () {
+    insertToken(input, vars.value, "", onInput);
+  });
+  var addFallback = smallButton("{{|}}", opts[0][0] === "", function () {
+    insertToken(input, vars.value, fallback.value, onInput);
+  });
+  tools.appendChild(vars);
+  tools.appendChild(fallback);
+  tools.appendChild(add);
+  tools.appendChild(addFallback);
+  return tools;
+}
+
+function insertToken(input, name, fallback, onInput) {
+  if (!name) return;
+  var token = "{{" + name + (fallback ? "|" + fallback : "") + "}}";
+  var start = input.selectionStart == null ? input.value.length : input.selectionStart;
+  var end = input.selectionEnd == null ? input.value.length : input.selectionEnd;
+  input.value = input.value.slice(0, start) + token + input.value.slice(end);
+  var next = start + token.length;
+  input.focus();
+  if (input.setSelectionRange) input.setSelectionRange(next, next);
+  onInput(input.value);
+}
+
+function variableOptions() {
+  var keys = Object.keys(state && state.variables ? state.variables : {});
+  if (!keys.length) return [["", "No variables"]];
+  return keys.map(function (key) { return [key, key]; });
 }
 
 function select(value, opts, onChange) {
@@ -1237,17 +1654,19 @@ function checkField(label, checked, onChange) {
   return l;
 }
 
-function fieldWrap(label, child) {
+function fieldWrap(label, child, extra) {
   var w = el("div", "field");
   var l = el("label"); l.textContent = label; w.appendChild(l);
   w.appendChild(child);
+  if (extra) w.appendChild(extra);
   return w;
 }
 
-function compactWrap(label, child) {
+function compactWrap(label, child, extra) {
   var w = el("div", "field");
   var l = el("label"); l.textContent = label; w.appendChild(l);
   w.appendChild(child);
+  if (extra) w.appendChild(extra);
   return w;
 }
 
@@ -1306,6 +1725,10 @@ function slug(text) {
   return String(text || "").trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "";
 }
 
+function slugVar(text) {
+  return String(text || "").trim().replace(/[^A-Za-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "");
+}
+
 function uniqueChapterId(seed) {
   var baseId = slug(seed) || "chapter";
   var id = baseId;
@@ -1315,6 +1738,22 @@ function uniqueChapterId(seed) {
     i += 1;
   }
   return id;
+}
+
+function uniqueVariableName(seed) {
+  var baseId = slugVar(seed) || "variable";
+  var id = baseId;
+  var i = 2;
+  state.variables = state.variables || {};
+  while (Object.prototype.hasOwnProperty.call(state.variables, id)) {
+    id = baseId + "_" + i;
+    i += 1;
+  }
+  return id;
+}
+
+function coerceVariableDefault(value) {
+  return value == null ? "" : value;
 }
 
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
@@ -1381,9 +1820,12 @@ function validateDemo(demo) {
     errors.push("demo.steps must be a non-empty array");
     return errors;
   }
+  validateStepIds(demo, errors);
   if (demo.size && (!isPosInt(demo.size.width) || !isPosInt(demo.size.height))) {
     errors.push("size must have positive integer width and height");
   }
+  if (demo.description != null && typeof demo.description !== "string") errors.push("description must be a string");
+  if (demo.poster != null && typeof demo.poster !== "string") errors.push("poster must be a string");
   if (demo.analytics != null) {
     if (typeof demo.analytics !== "object") errors.push("analytics must be an object");
     else {
@@ -1391,29 +1833,46 @@ function validateDemo(demo) {
       if (demo.analytics.dataLayer != null && typeof demo.analytics.dataLayer !== "boolean") errors.push("analytics.dataLayer must be a boolean");
     }
   }
+  if (demo.variables != null) {
+    if (!demo.variables || typeof demo.variables !== "object" || Array.isArray(demo.variables)) {
+      errors.push("variables must be an object");
+    } else {
+      Object.keys(demo.variables).forEach(function (key) {
+        var value = demo.variables[key];
+        if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") {
+          errors.push("variables." + key + " must be a string, number, or boolean");
+        }
+      });
+    }
+  }
   validateChapters(demo, demo.steps.length, errors);
   demo.steps.forEach(function (step, i) {
     var at = "steps[" + i + "]";
     if (!step || typeof step !== "object") { errors.push(at + " must be an object"); return; }
     validateStepType(step, at, errors);
+    validateFocusOptions(step, at, errors);
     if (step.type === "card") {
       validateCardStep(step, at, errors, demo);
+      validateAnnotations(step, at, errors);
       validateChapterRef(demo, step, at, errors);
       return;
     }
     if (step.type === "video") {
       validateVideoStep(step, at, errors);
       validateMediaOverlays(step, at, errors);
+      validateAnnotations(step, at, errors);
       validateChapterRef(demo, step, at, errors);
       return;
     }
     if (step.type === "form") {
       validateFormStep(step, at, errors);
+      validateAnnotations(step, at, errors);
       validateChapterRef(demo, step, at, errors);
       return;
     }
     if (typeof step.image !== "string" || !step.image) errors.push(at + ".image is required");
     validateMediaOverlays(step, at, errors);
+    validateAnnotations(step, at, errors);
     validateChapterRef(demo, step, at, errors);
   });
   return errors;
@@ -1423,6 +1882,21 @@ function validateStepType(step, at, errors) {
   if (step.type != null && ["shot", "card", "video", "form"].indexOf(step.type) === -1) {
     errors.push(at + '.type must be "shot", "card", "video", or "form"');
   }
+  if (step.id != null && (typeof step.id !== "string" || !validId(step.id))) {
+    errors.push(at + ".id must be a non-empty slug using letters, numbers, underscores, or hyphens");
+  }
+  if (step.focus != null && FOCUS_STYLES.indexOf(step.focus) === -1) {
+    errors.push(at + ".focus must be one of: " + FOCUS_STYLES.join(", "));
+  }
+}
+
+function validateStepIds(doc, errors) {
+  var seen = {};
+  doc.steps.forEach(function (step, i) {
+    if (!step || typeof step !== "object" || step.id == null || typeof step.id !== "string") return;
+    if (seen[step.id]) errors.push("steps[" + i + "].id must be unique");
+    else seen[step.id] = true;
+  });
 }
 
 function validateCardStep(step, at, errors, doc) {
@@ -1451,6 +1925,21 @@ function validateVideoStep(step, at, errors) {
   } else {
     if (typeof step.video.src !== "string" || !step.video.src) errors.push(at + ".video.src is required");
     if (step.video.poster != null && typeof step.video.poster !== "string") errors.push(at + ".video.poster must be a string");
+    if (step.video.transcript != null && typeof step.video.transcript !== "string") errors.push(at + ".video.transcript must be a string");
+    if (step.video.tracks != null) {
+      if (!Array.isArray(step.video.tracks)) {
+        errors.push(at + ".video.tracks must be an array");
+      } else {
+        step.video.tracks.forEach(function (track, i) {
+          var trackAt = at + ".video.tracks[" + i + "]";
+          if (!track || typeof track !== "object") { errors.push(trackAt + " must be an object"); return; }
+          if (typeof track.src !== "string" || !track.src) errors.push(trackAt + ".src is required");
+          if (typeof track.srclang !== "string" || !track.srclang) errors.push(trackAt + ".srclang is required");
+          if (typeof track.label !== "string" || !track.label) errors.push(trackAt + ".label is required");
+          if (track.default != null && typeof track.default !== "boolean") errors.push(trackAt + ".default must be a boolean");
+        });
+      }
+    }
   }
   ["autoplay", "muted", "loop", "controls", "advanceOnEnd"].forEach(function (key) {
     if (step[key] != null && typeof step[key] !== "boolean") errors.push(at + "." + key + " must be a boolean");
@@ -1494,6 +1983,43 @@ function validateMediaOverlays(step, at, errors) {
   }
 }
 
+function validateFocusOptions(step, at, errors) {
+  if (step.zoomLevel != null && (typeof step.zoomLevel !== "number" || !Number.isFinite(step.zoomLevel) || step.zoomLevel < 1)) {
+    errors.push(at + ".zoomLevel must be a number >= 1");
+  }
+  if (step.focusPoint != null) {
+    if (!step.focusPoint || typeof step.focusPoint !== "object") {
+      errors.push(at + ".focusPoint must be { x, y }");
+      return;
+    }
+    ["x", "y"].forEach(function (k) {
+      if (typeof step.focusPoint[k] !== "number" || step.focusPoint[k] < 0 || step.focusPoint[k] > 100) {
+        errors.push(at + ".focusPoint." + k + " must be a number in [0,100]");
+      }
+    });
+  }
+}
+
+function validateAnnotations(step, at, errors) {
+  if (step.annotations == null) return;
+  if (!Array.isArray(step.annotations)) {
+    errors.push(at + ".annotations must be an array");
+    return;
+  }
+  step.annotations.forEach(function (annotation, i) {
+    var annAt = at + ".annotations[" + i + "]";
+    if (!annotation || typeof annotation !== "object") { errors.push(annAt + " must be an object"); return; }
+    if (annotation.type !== "box" && annotation.type !== "arrow" && annotation.type !== "label") {
+      errors.push(annAt + '.type must be "box", "arrow", or "label"');
+    }
+    ["x", "y", "w", "h"].forEach(function (k) {
+      if (typeof annotation[k] !== "number" || annotation[k] < 0 || annotation[k] > 100) errors.push(annAt + "." + k + " must be a number in [0,100]");
+    });
+    if (annotation.text != null && typeof annotation.text !== "string") errors.push(annAt + ".text must be a string");
+    if (annotation.color != null && typeof annotation.color !== "string") errors.push(annAt + ".color must be a string");
+  });
+}
+
 function validateChapters(doc, stepCount, errors) {
   if (doc.chapters == null) return;
   if (!Array.isArray(doc.chapters)) {
@@ -1504,7 +2030,7 @@ function validateChapters(doc, stepCount, errors) {
   doc.chapters.forEach(function (chapter, i) {
     var at = "chapters[" + i + "]";
     if (!chapter || typeof chapter !== "object") { errors.push(at + " must be an object"); return; }
-    if (typeof chapter.id !== "string" || !chapter.id) errors.push(at + ".id is required");
+    if (typeof chapter.id !== "string" || !validId(chapter.id)) errors.push(at + ".id must be a non-empty slug using letters, numbers, underscores, or hyphens");
     else if (seen[chapter.id]) errors.push(at + ".id must be unique");
     else seen[chapter.id] = true;
     if (typeof chapter.title !== "string" || !chapter.title) errors.push(at + ".title is required");
@@ -1537,6 +2063,10 @@ function validateGoToTarget(goTo, doc) {
       : "must reference an existing chapter";
   }
   return "must be a step index, #chapterId, next, prev, restart, or http(s) URL";
+}
+
+function validId(id) {
+  return /^[A-Za-z0-9_-]+$/.test(id);
 }
 
 function isPosInt(n) {
