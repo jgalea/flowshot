@@ -12,14 +12,28 @@
 <script>
   var params = new URLSearchParams(location.search);
   var demo = params.get("demo");
+  var app = document.getElementById("app");
+  var opts = {
+    fit: params.get("fit") !== "0" && params.get("fit") !== "false",
+    autoplay: params.has("autoplay"),
+    preset: params.get("preset") || undefined,
+    accent: params.get("accent") || undefined,
+    initialStep: params.get("step") || undefined,
+    initialChapter: params.get("chapter") || undefined
+  };
   if (demo) {
-    new Flowshot(document.getElementById("app"), demo, {
-      fit: true,
-      autoplay: params.has("autoplay"),
-      accent: params.get("accent") || undefined
+    fetch(demo).then(function (r) {
+      if (!r.ok) throw new Error("demo load failed");
+      return r.json();
+    }).then(function (data) {
+      if (data.title) document.title = data.title;
+      opts.base = demo;
+      new Flowshot(app, data, opts);
+    }).catch(function () {
+      new Flowshot(app, demo, opts);
     });
   } else {
-    document.getElementById("app").textContent = "flowshot: add ?demo=<url to demo.json>";
+    app.textContent = "flowshot: add ?demo=<url to demo.json>";
   }
 </script>
 </body>

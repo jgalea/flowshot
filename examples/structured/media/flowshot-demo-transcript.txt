@@ -1,0 +1,3 @@
+Watch the import workflow finish inside the flowshot player.
+
+Video steps can use native captions and the same overlay system as screenshots.

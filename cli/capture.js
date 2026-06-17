@@ -43,6 +43,20 @@ export async function capture(flow, options = {}) {
       const step = flow.steps[i];
       if (options.onProgress) options.onProgress(i + 1, flow.steps.length, step);
 
+      if (step.type === "card") {
+        const cardStep = {
+          type: "card",
+          title: step.title
+        };
+        if (step.subtitle != null) cardStep.subtitle = step.subtitle;
+        if (step.background != null) cardStep.background = step.background;
+        if (step.blur != null) cardStep.blur = step.blur;
+        if (step.buttons != null) cardStep.buttons = step.buttons;
+        if (step.chapter != null) cardStep.chapter = step.chapter;
+        demoSteps.push(cardStep);
+        continue;
+      }
+
       if (step.goto != null) {
         await page.goto(toUrl(step.goto, baseUrl), { waitUntil: "load", timeout }).catch((e) => {
           throw new Error(`steps[${i}].goto failed: ${e.message}`);
@@ -80,7 +94,8 @@ export async function capture(flow, options = {}) {
         image: `shots/${file}`,
         caption: step.caption || "",
         hotspot: hotspot,
-        cta: step.cta || null
+        cta: step.cta || null,
+        chapter: step.chapter || undefined
       });
 
       if (step.click) {
@@ -104,6 +119,7 @@ export async function capture(flow, options = {}) {
     generator: "flowshot",
     steps: demoSteps
   };
+  if (Array.isArray(flow.chapters)) demo.chapters = flow.chapters;
   await writeFile(join(outDir, "demo.json"), JSON.stringify(demo, null, 2) + "\n");
   return { demo, outDir };
 }

@@ -1,0 +1,167 @@
+{
+  "title": "Structured flowshot demo",
+  "description": "A structured flowshot walkthrough with cards, chapters, branching, video, and forms.",
+  "poster": "shots/01.png",
+  "size": {
+    "width": 1280,
+    "height": 800
+  },
+  "generator": "flowshot",
+  "chapters": [
+    {
+      "id": "intro",
+      "title": "Intro",
+      "start": 0
+    },
+    {
+      "id": "setup",
+      "title": "Setup path",
+      "start": 2
+    },
+    {
+      "id": "finish",
+      "title": "Finish",
+      "start": 6
+    }
+  ],
+  "steps": [
+    {
+      "id": "intro-card",
+      "type": "card",
+      "title": "Add your first feed",
+      "subtitle": "A structured demo can mix title cards, chapters, screenshots, and branching choices.",
+      "background": "shots/01.png",
+      "blur": "medium",
+      "chapter": "intro"
+    },
+    {
+      "id": "choose-path",
+      "type": "card",
+      "title": "What do you want to do?",
+      "subtitle": "Choose a chapter to jump into the path that matters.",
+      "background": "shots/01.png",
+      "blur": "light",
+      "focus": "spotlight",
+      "buttons": [
+        {
+          "text": "Set up a feed",
+          "goTo": "#setup"
+        },
+        {
+          "text": "Skip to finish",
+          "goTo": "#finish"
+        }
+      ],
+      "chapter": "intro"
+    },
+    {
+      "id": "add-feed",
+      "image": "shots/01.png",
+      "caption": "Start on the dashboard and choose Add feed.",
+      "focus": "hotspot",
+      "hotspot": {
+        "x": 88.64,
+        "y": 3,
+        "w": 9.02,
+        "h": 6
+      },
+      "cta": null,
+      "chapter": "setup"
+    },
+    {
+      "id": "paste-source",
+      "image": "shots/02.png",
+      "caption": "Paste the source URL. This shot is still the regular linear player behavior.",
+      "focus": "cursor",
+      "hotspot": {
+        "x": 34.22,
+        "y": 48.19,
+        "w": 31.56,
+        "h": 6.5
+      },
+      "annotations": [
+        {
+          "type": "label",
+          "x": 34.22,
+          "y": 41,
+          "w": 24,
+          "h": 6,
+          "text": "Source URL field",
+          "color": "#E8836B"
+        }
+      ],
+      "cta": null,
+      "chapter": "setup"
+    },
+    {
+      "id": "watch-import",
+      "type": "video",
+      "video": {
+        "src": "media/flowshot-demo.webm",
+        "poster": "shots/02.png",
+        "tracks": [
+          {
+            "src": "media/flowshot-demo.vtt",
+            "srclang": "en",
+            "label": "English",
+            "default": true
+          }
+        ],
+        "transcript": "media/flowshot-demo-transcript.txt"
+      },
+      "caption": "Video steps can show a short screen recording with the same overlay system.",
+      "focus": "zoom",
+      "zoomLevel": 1.7,
+      "focusPoint": {
+        "x": 50,
+        "y": 50
+      },
+      "hotspot": null,
+      "autoplay": true,
+      "muted": true,
+      "loop": false,
+      "controls": true,
+      "advanceOnEnd": true,
+      "chapter": "setup"
+    },
+    {
+      "id": "lead-checklist",
+      "type": "form",
+      "title": "Want the checklist?",
+      "subtitle": "Leave your details and wire this generic form to your own backend when you embed it.",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "email",
+          "label": "Email",
+          "type": "email",
+          "required": true
+        }
+      ],
+      "submit": {
+        "text": "Send checklist"
+      },
+      "chapter": "setup"
+    },
+    {
+      "id": "finish",
+      "type": "card",
+      "title": "You reached the finish",
+      "subtitle": "Use the chapter menu or restart button to try a different path.",
+      "background": "shots/02.png",
+      "blur": "heavy",
+      "buttons": [
+        {
+          "text": "Restart",
+          "goTo": "restart"
+        }
+      ],
+      "chapter": "finish"
+    }
+  ]
+}
