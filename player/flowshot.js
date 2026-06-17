@@ -274,6 +274,13 @@
     return out;
   }
 
+  function stepIdsSignature(stepIds) {
+    var count = stepIds.length;
+    var first = count ? stepIds[0] : "";
+    var last = count ? stepIds[count - 1] : "";
+    return count + "|" + first + "|" + last + "|" + hashString(stepIds.join("|"));
+  }
+
   function validateGoToTarget(goTo, demo) {
     if (typeof goTo === "number" && isFinite(goTo) && Math.floor(goTo) === goTo && goTo >= 0) {
       return Array.isArray(demo.steps) && goTo < demo.steps.length ? "" : "must reference an existing step";
@@ -924,7 +931,7 @@
   Flowshot.prototype._setupPersistence = function () {
     this._persistEnabled = this.opts.persistProgress === true || this.opts.persistProgress === "true";
     if (!this._persistEnabled) return;
-    this._persistKey = "flowshot:progress:" + hashString((this.baseUrl || "") + "|" + (this.demo.title || ""));
+    this._persistKey = "flowshot:progress:" + hashString((this.baseUrl || "") + "|" + (this.demo.title || "") + "|" + stepIdsSignature(this.stepIds));
     this._resumeIndex = this._readProgress();
   };
 
@@ -934,7 +941,16 @@
       var raw = window.localStorage.getItem(this._persistKey);
       if (!raw) return null;
       var data = JSON.parse(raw);
-      if (data && typeof data.index === "number" && data.index > 0 && data.index < this.steps.length) return data.index;
+      if (!data || typeof data.index !== "number" || !isFinite(data.index)) return null;
+      var index = Math.floor(data.index);
+      if (index <= 0 || index >= this.steps.length) return null;
+      if (typeof data.id === "string" && data.id && data.id !== this.stepIds[index]) {
+        for (var i = 1; i < this.stepIds.length; i++) {
+          if (this.stepIds[i] === data.id) return i;
+        }
+        return null;
+      }
+      return index;
     } catch (e) {}
     return null;
   };

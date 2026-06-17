@@ -328,6 +328,41 @@ test("player opt-in progress persistence saves and offers resume without storing
   assert.equal(env.window.localStorage.getItem(second._persistKey), null);
 });
 
+test("player progress persistence keys include step signature and reject out-of-range restores", async () => {
+  const env = await loadPlayer();
+  const firstDemo = {
+    title: "Same title",
+    steps: [
+      { id: "first-intro", image: "shots/01.png" },
+      { id: "first-done", image: "shots/02.png" }
+    ]
+  };
+  const secondDemo = {
+    title: "Same title",
+    steps: [
+      { id: "second-intro", image: "shots/a.png" },
+      { id: "second-middle", image: "shots/b.png" },
+      { id: "second-done", image: "shots/c.png" }
+    ]
+  };
+
+  const first = new env.Flowshot(env.container, firstDemo, { base: "inline", persistProgress: true });
+  first.goTo(1);
+  assert.ok(env.window.localStorage.getItem(first._persistKey));
+
+  const secondContainer = env.document.createElement("div");
+  const second = new env.Flowshot(secondContainer, secondDemo, { base: "inline", persistProgress: true });
+  assert.notEqual(second._persistKey, first._persistKey);
+  assert.equal(second.dom.resume.hasAttribute("hidden"), true);
+
+  env.window.localStorage.setItem(second._persistKey, JSON.stringify({ index: 99, id: "second-done" }));
+  const thirdContainer = env.document.createElement("div");
+  const third = new env.Flowshot(thirdContainer, secondDemo, { base: "inline", persistProgress: true });
+  assert.equal(third.index, 0);
+  assert.equal(third._resumeIndex, null);
+  assert.equal(third.dom.resume.hasAttribute("hidden"), true);
+});
+
 test("player applies optional cursor zoom and spotlight focus styles", async () => {
   const env = await loadPlayer();
   const player = new env.Flowshot(env.container, {
