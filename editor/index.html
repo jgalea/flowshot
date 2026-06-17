@@ -6,156 +6,1150 @@
 <title>flowshot editor</title>
 <style>
   * { box-sizing:border-box; }
-  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:#0f172a; background:#eef2f6; }
-  header { display:flex; align-items:center; gap:12px; padding:12px 18px; background:#0f172a; color:#fff; }
-  header h1 { font-size:16px; margin:0; font-weight:700; }
-  header .sp { margin-left:auto; }
-  .btn { appearance:none; border:1px solid #cbd5e1; background:#fff; color:#0f172a; font-size:13px; font-weight:600; padding:7px 12px; border-radius:8px; cursor:pointer; }
-  .btn.dark { background:#2563eb; border-color:#2563eb; color:#fff; }
-  .btn:disabled { opacity:.5; cursor:default; }
-  .wrap { display:grid; grid-template-columns:1fr 320px; gap:18px; padding:18px; align-items:start; }
-  .stage { position:relative; background:#0f172a; border-radius:12px; overflow:hidden; user-select:none; }
-  .stage img { display:block; width:100%; }
-  .hot { position:absolute; border:2px solid #2563eb; background:rgba(37,99,235,.12); border-radius:6px; cursor:move; box-shadow:0 0 0 3px rgba(37,99,235,.25); }
-  .hot .grip { position:absolute; right:-7px; bottom:-7px; width:14px; height:14px; border-radius:50%; background:#2563eb; cursor:nwse-resize; }
-  .panel { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px; }
-  .panel h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:#64748b; margin:0 0 12px; }
-  .panel label { display:block; font-size:13px; font-weight:600; margin:12px 0 5px; }
-  .panel textarea, .panel input { width:100%; font:inherit; font-size:14px; padding:9px 11px; border:1px solid #d7dee8; border-radius:8px; }
-  .panel textarea { min-height:64px; resize:vertical; }
-  .row { display:flex; gap:8px; align-items:center; }
-  .nav { display:flex; align-items:center; gap:8px; margin-top:12px; }
-  .nav .count { font-size:13px; color:#64748b; margin:0 auto; }
-  .check { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; margin-top:12px; }
-  .check input { width:auto; }
-  .empty { padding:40px; text-align:center; color:#64748b; }
-  .hint { font-size:12px; color:#94a3b8; margin-top:6px; }
+  :root {
+    --accent:#2563eb;
+    --accent-soft:#dbeafe;
+    --ink:#111827;
+    --muted:#64748b;
+    --line:#dbe3ef;
+    --surface:#fff;
+    --wash:#f3f6fa;
+    --dark:#172033;
+    --good:#15803d;
+    --bad:#b91c1c;
+  }
+  body {
+    margin:0;
+    min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);
+    background:var(--wash);
+  }
+  button, input, select, textarea { font:inherit; }
+  header {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    height:58px;
+    padding:0 18px;
+    background:#111827;
+    color:#fff;
+    border-bottom:1px solid rgba(255,255,255,.08);
+  }
+  header h1 { font-size:16px; margin:0; font-weight:760; letter-spacing:.01em; }
+  header input[type=file] { max-width:210px; font-size:12px; color:#cbd5e1; }
+  .sp { margin-left:auto; }
+  .btn {
+    appearance:none;
+    border:1px solid #cbd5e1;
+    background:#fff;
+    color:var(--ink);
+    font-size:13px;
+    font-weight:700;
+    min-height:34px;
+    padding:7px 12px;
+    border-radius:8px;
+    cursor:pointer;
+  }
+  .btn:hover { border-color:#94a3b8; }
+  .btn.dark { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn.ghost { background:transparent; border-color:#334155; color:#dbeafe; }
+  .btn.warn { color:var(--bad); border-color:#fecaca; background:#fff7f7; }
+  .btn:disabled { opacity:.48; cursor:default; }
+  .app {
+    display:grid;
+    grid-template-columns:minmax(230px,280px) minmax(420px,1fr) minmax(330px,390px);
+    gap:16px;
+    padding:16px;
+    align-items:start;
+  }
+  .rail, .workspace, .inspector {
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:10px;
+    min-width:0;
+  }
+  .rail { overflow:hidden; }
+  .workspace { padding:14px; }
+  .inspector { padding:14px; max-height:calc(100vh - 90px); overflow:auto; }
+  .section-head {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    min-height:42px;
+    padding:12px 14px;
+    border-bottom:1px solid var(--line);
+  }
+  .section-head h2, .inspector h2, .group-title {
+    margin:0;
+    color:#475569;
+    font-size:12px;
+    line-height:1;
+    font-weight:800;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+  }
+  .step-list { padding:8px; }
+  .step-item {
+    width:100%;
+    border:1px solid transparent;
+    background:transparent;
+    color:var(--ink);
+    display:grid;
+    grid-template-columns:34px 1fr;
+    gap:8px;
+    align-items:center;
+    padding:8px;
+    border-radius:8px;
+    cursor:pointer;
+    text-align:left;
+  }
+  .step-item:hover { background:#f8fafc; }
+  .step-item.is-active { background:var(--accent-soft); border-color:#bfdbfe; }
+  .badge {
+    display:inline-grid;
+    place-items:center;
+    width:34px;
+    height:28px;
+    border-radius:7px;
+    color:#fff;
+    background:var(--dark);
+    font-size:11px;
+    font-weight:800;
+  }
+  .badge.shot { background:#2563eb; }
+  .badge.card { background:#6d5bd0; }
+  .badge.video { background:#be123c; }
+  .badge.form { background:#0f766e; }
+  .step-title { min-width:0; }
+  .step-title strong {
+    display:block;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    font-size:13px;
+  }
+  .step-title span {
+    display:block;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    margin-top:2px;
+    font-size:11px;
+    color:var(--muted);
+  }
+  .boundary {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    color:#0f766e;
+    font-size:11px;
+    font-weight:800;
+    margin:10px 8px 5px;
+    text-transform:uppercase;
+    letter-spacing:.05em;
+  }
+  .boundary:after { content:""; height:1px; background:#99f6e4; flex:1; }
+  .toolbar {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .canvas-head {
+    display:grid;
+    grid-template-columns:minmax(180px,1fr) auto;
+    gap:12px;
+    align-items:end;
+    margin-bottom:12px;
+  }
+  .title-field label, .field label {
+    display:block;
+    color:#475569;
+    font-size:12px;
+    font-weight:800;
+    margin:0 0 5px;
+  }
+  .title-field input, .field input, .field select, .field textarea {
+    width:100%;
+    border:1px solid #cfd8e6;
+    border-radius:8px;
+    background:#fff;
+    color:var(--ink);
+    padding:8px 10px;
+    font-size:14px;
+  }
+  .field textarea { min-height:70px; resize:vertical; }
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .stage {
+    position:relative;
+    overflow:hidden;
+    user-select:none;
+    background:#111827;
+    border-radius:10px;
+    min-height:280px;
+    aspect-ratio:16/10;
+  }
+  .stage img, .stage video {
+    display:block;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    object-position:top left;
+  }
+  .stage .placeholder {
+    position:absolute;
+    inset:0;
+    display:grid;
+    place-items:center;
+    padding:24px;
+    color:#cbd5e1;
+    text-align:center;
+    line-height:1.45;
+  }
+  .hot {
+    position:absolute;
+    border:2px solid var(--accent);
+    background:rgba(37,99,235,.12);
+    border-radius:7px;
+    cursor:move;
+    box-shadow:0 0 0 3px rgba(37,99,235,.25);
+  }
+  .hot .grip {
+    position:absolute;
+    right:-7px;
+    bottom:-7px;
+    width:14px;
+    height:14px;
+    border-radius:50%;
+    background:var(--accent);
+    cursor:nwse-resize;
+  }
+  .caption {
+    position:absolute;
+    left:50%;
+    bottom:16px;
+    transform:translateX(-50%);
+    max-width:76%;
+    width:320px;
+    background:#fff;
+    border-radius:10px;
+    box-shadow:0 12px 30px rgba(15,23,42,.24);
+    padding:10px 12px;
+    color:#0f172a;
+    font-size:14px;
+    line-height:1.45;
+  }
+  .card-preview {
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:30px;
+    background:rgba(15,23,42,.72);
+    color:#fff;
+    text-align:center;
+  }
+  .card-preview.has-bg { background:rgba(15,23,42,.54); }
+  .card-inner {
+    max-width:620px;
+    text-shadow:0 1px 3px rgba(15,23,42,.45);
+  }
+  .card-inner h3 { margin:0; font-size:clamp(26px,4vw,44px); line-height:1.08; }
+  .card-inner p { margin:12px auto 0; max-width:540px; line-height:1.5; }
+  .card-actions, .form-fields { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:20px; }
+  .card-actions span, .form-fields span {
+    display:inline-flex;
+    align-items:center;
+    min-height:38px;
+    padding:0 14px;
+    border-radius:8px;
+    background:#fff;
+    color:#172033;
+    font-weight:800;
+    box-shadow:0 8px 20px rgba(15,23,42,.2);
+  }
+  .form-fields { flex-direction:column; align-items:center; }
+  .form-fields span { min-width:260px; justify-content:flex-start; color:#64748b; }
+  .inspector h2 { margin-bottom:12px; }
+  .group { border-top:1px solid var(--line); margin-top:14px; padding-top:14px; }
+  .group:first-of-type { border-top:0; margin-top:0; padding-top:0; }
+  .field { margin-top:10px; }
+  .inline { display:flex; align-items:center; gap:8px; margin-top:10px; color:#334155; font-size:13px; font-weight:700; }
+  .inline input { width:auto; }
+  .mini-row {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;
+    gap:8px;
+    align-items:end;
+    margin-top:8px;
+  }
+  .chapter-row {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) 74px auto;
+    gap:8px;
+    align-items:end;
+    margin-top:8px;
+  }
+  .button-row {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;
+    gap:8px;
+    align-items:end;
+    margin-top:8px;
+  }
+  .small-btn {
+    appearance:none;
+    border:1px solid #cbd5e1;
+    background:#fff;
+    min-width:34px;
+    height:34px;
+    padding:0 9px;
+    border-radius:8px;
+    color:#334155;
+    font-weight:800;
+    cursor:pointer;
+  }
+  .small-btn.warn { color:var(--bad); border-color:#fecaca; }
+  .hint { margin-top:8px; color:#64748b; font-size:12px; line-height:1.45; }
+  .status {
+    margin-top:12px;
+    padding:10px 12px;
+    border-radius:8px;
+    font-size:12px;
+    line-height:1.45;
+    border:1px solid #bbf7d0;
+    background:#f0fdf4;
+    color:#166534;
+  }
+  .status.bad {
+    border-color:#fecaca;
+    background:#fff1f2;
+    color:#991b1b;
+  }
+  .status ul { margin:6px 0 0; padding-left:18px; }
+  .preview-shell {
+    margin-top:14px;
+    border-top:1px solid var(--line);
+    padding-top:14px;
+  }
+  .preview-title {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:8px;
+    color:#475569;
+    font-size:12px;
+    font-weight:800;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+  }
+  #livePreview {
+    min-height:160px;
+    background:#e2e8f0;
+    border-radius:10px;
+    overflow:hidden;
+  }
+  .theme-select {
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .swatch {
+    width:28px;
+    height:28px;
+    border-radius:50%;
+    border:2px solid #fff;
+    box-shadow:0 0 0 1px rgba(15,23,42,.18);
+    background:var(--accent);
+  }
+  .empty {
+    margin:40px auto;
+    max-width:680px;
+    padding:28px;
+    text-align:center;
+    color:#64748b;
+    line-height:1.5;
+  }
+  @media(max-width:1060px) {
+    .app { grid-template-columns:240px minmax(0,1fr); }
+    .inspector { grid-column:1 / -1; max-height:none; }
+  }
+  @media(max-width:760px) {
+    header { height:auto; padding:12px; flex-wrap:wrap; }
+    .app { grid-template-columns:1fr; padding:10px; }
+    .canvas-head, .grid-2, .grid-3, .chapter-row, .button-row, .mini-row { grid-template-columns:1fr; }
+    .stage { min-height:220px; }
+  }
 </style>
 </head>
 <body>
 <header>
   <h1>flowshot editor</h1>
-  <input type="file" id="file" accept="application/json" style="font-size:12px;color:#cbd5e1">
+  <input type="file" id="file" accept="application/json">
+  <button class="btn ghost" id="newDemo">New demo</button>
   <div class="sp"></div>
   <button class="btn dark" id="export" disabled>Download demo.json</button>
 </header>
 
-<div id="root"><div class="empty">Load a demo.json (or open this page with <code>?demo=path/to/demo.json</code> on a static server).</div></div>
+<div id="root"></div>
 
+<script src="../player/flowshot.js"></script>
 <script>
-var state = null, base = "", current = 0;
+var BLURS = ["none", "light", "medium", "heavy"];
+var PRESETS = {
+  none: { label: "None", accent: "#2563eb" },
+  aggregator: { label: "Aggregator", accent: "#3D6B5E" },
+  spotlight: { label: "Spotlight", accent: "#E2126A" }
+};
+var state = null;
+var base = "";
+var current = 0;
+var player = null;
+var liveTimer = null;
+var lastValidation = ["No demo loaded"];
 
-function resolveImage(src) {
+function defaultDemo() {
+  return {
+    title: "Untitled flowshot",
+    theme: { preset: "aggregator" },
+    size: { width: 1280, height: 800 },
+    chapters: [{ id: "intro", title: "Intro", start: 0 }],
+    steps: [
+      {
+        image: "../examples/structured/shots/01.png",
+        caption: "Click the highlighted area to continue.",
+        hotspot: { x: 40, y: 40, w: 20, h: 10 },
+        cta: null,
+        chapter: "intro"
+      }
+    ]
+  };
+}
+
+function clone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function resolveMedia(src) {
+  if (!src) return "";
   if (/^([a-z]+:)?\/\//i.test(src) || src.charAt(0) === "/") return src;
   try {
     var abs = new URL(base || ".", document.baseURI).href;
     return new URL(src, abs).href;
-  } catch (e) { return src; }
+  } catch (e) {
+    return src;
+  }
 }
-function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-function round(n) { return Math.round(n * 100) / 100; }
+
+function stepKind(step) {
+  if (step && step.form) return "form";
+  if (step && step.type === "card") return "card";
+  if (step && step.type === "video") return "video";
+  return "shot";
+}
+
+function stepLabel(step, index) {
+  var kind = stepKind(step);
+  if (kind === "shot") return step.caption || step.image || "Screenshot step";
+  if (kind === "video") return step.caption || (step.video && step.video.src) || "Video step";
+  if (kind === "form") return step.title || "Form step";
+  return step.title || "Card step";
+}
+
+function normalize() {
+  if (!state || typeof state !== "object") state = defaultDemo();
+  if (!Array.isArray(state.steps)) state.steps = [];
+  if (!state.steps.length) state.steps.push(newStep("shot"));
+  if (!Array.isArray(state.chapters)) state.chapters = [];
+  current = clamp(current, 0, state.steps.length - 1);
+}
+
+function newStep(kind) {
+  if (kind === "card") {
+    return { type: "card", title: "Choose a path", subtitle: "", background: "", blur: "medium", buttons: [{ text: "Continue", goTo: "next" }] };
+  }
+  if (kind === "video") {
+    return { type: "video", video: { src: "../examples/structured/media/flowshot-demo.webm", poster: "../examples/structured/shots/02.png" }, caption: "", hotspot: null, autoplay: false, muted: true, loop: false, controls: true, advanceOnEnd: false };
+  }
+  if (kind === "form") {
+    return {
+      type: "card",
+      title: "Request a demo",
+      subtitle: "Collect a short response before the next step.",
+      background: "",
+      blur: "medium",
+      buttons: [{ text: "Submit", goTo: "next" }],
+      form: {
+        fields: [{ label: "Email", name: "email", type: "email" }],
+        submitText: "Submit",
+        action: "next"
+      }
+    };
+  }
+  return { image: "../examples/structured/shots/01.png", caption: "", hotspot: null, cta: null };
+}
+
+function setStepKind(step, kind) {
+  var label = stepLabel(step, current);
+  if (kind === "shot") {
+    delete step.type; delete step.video; delete step.title; delete step.subtitle; delete step.background; delete step.blur; delete step.buttons; delete step.form;
+    step.image = step.image || step.background || (step.video && step.video.poster) || "../examples/structured/shots/01.png";
+    step.caption = step.caption || "";
+    if (step.hotspot === undefined) step.hotspot = null;
+    if (step.cta === undefined) step.cta = null;
+  } else if (kind === "video") {
+    var poster = step.background || step.image || "";
+    delete step.image; delete step.title; delete step.subtitle; delete step.background; delete step.blur; delete step.buttons; delete step.form;
+    step.type = "video";
+    step.video = step.video || { src: "../examples/structured/media/flowshot-demo.webm", poster: poster };
+    if (!step.video.src) step.video.src = "../examples/structured/media/flowshot-demo.webm";
+    if (step.video.poster == null) step.video.poster = poster;
+    step.caption = step.caption || "";
+    step.hotspot = step.hotspot || null;
+    step.autoplay = step.autoplay === true;
+    step.muted = step.muted !== false;
+    step.loop = step.loop === true;
+    step.controls = step.controls !== false;
+    step.advanceOnEnd = step.advanceOnEnd === true;
+  } else {
+    var asForm = kind === "form";
+    var background = step.background || step.image || (step.video && step.video.poster) || "";
+    delete step.image; delete step.video; delete step.hotspot; delete step.cta; delete step.autoplay; delete step.muted; delete step.loop; delete step.controls; delete step.advanceOnEnd;
+    step.type = "card";
+    step.title = step.title || (asForm ? "Request a demo" : label || "Choose a path");
+    step.subtitle = step.subtitle || "";
+    step.background = background;
+    step.blur = step.blur || "medium";
+    if (!Array.isArray(step.buttons) || !step.buttons.length) step.buttons = [{ text: asForm ? "Submit" : "Continue", goTo: "next" }];
+    if (asForm) {
+      step.form = step.form || { fields: [{ label: "Email", name: "email", type: "email" }], submitText: step.buttons[0].text || "Submit", action: step.buttons[0].goTo || "next" };
+      step.buttons = [{ text: step.form.submitText || "Submit", goTo: step.form.action || "next" }];
+    } else {
+      delete step.form;
+    }
+  }
+}
 
 function load(demo, baseUrl) {
-  state = demo; base = baseUrl || ""; current = 0;
-  document.getElementById("export").disabled = false;
+  state = clone(demo || defaultDemo());
+  base = baseUrl || "";
+  current = 0;
+  normalize();
   render();
 }
 
 function render() {
+  normalize();
   var root = document.getElementById("root");
-  if (!state || !state.steps || !state.steps.length) { root.innerHTML = '<div class="empty">No steps.</div>'; return; }
-  var step = state.steps[current];
   root.innerHTML = "";
-  var wrap = document.createElement("div"); wrap.className = "wrap";
+  var app = el("div", "app");
+  app.appendChild(renderRail());
+  app.appendChild(renderWorkspace());
+  app.appendChild(renderInspector());
+  root.appendChild(app);
+  refreshAll();
+}
 
-  var stage = document.createElement("div"); stage.className = "stage";
-  var img = document.createElement("img"); img.src = resolveImage(step.image); img.alt = "";
-  stage.appendChild(img);
+function renderRail() {
+  var rail = el("aside", "rail");
+  var head = el("div", "section-head");
+  var h = el("h2"); h.textContent = "Steps"; head.appendChild(h);
+  var add = select("", [["", "Add step"], ["shot", "Shot"], ["card", "Card"], ["video", "Video"], ["form", "Form"]], function (value) {
+    if (!value) return;
+    state.steps.splice(current + 1, 0, newStep(value));
+    current += 1;
+    if (state.chapters.length && !state.steps[current].chapter) state.steps[current].chapter = currentChapterId();
+    render();
+  });
+  add.setAttribute("aria-label", "Add step");
+  head.appendChild(add);
+  rail.appendChild(head);
+  rail.appendChild(el("div", "step-list", { id: "stepList" }));
+  return rail;
+}
 
+function renderWorkspace() {
+  var workspace = el("main", "workspace");
+  var head = el("div", "canvas-head");
+  var title = el("div", "title-field");
+  var tl = el("label"); tl.textContent = "Demo title"; title.appendChild(tl);
+  var ti = el("input"); ti.value = state.title || ""; ti.placeholder = "Demo title";
+  ti.addEventListener("input", function () { state.title = ti.value; refreshAll(); });
+  title.appendChild(ti);
+  head.appendChild(title);
+  var theme = el("div", "theme-select");
+  var sw = el("span", "swatch", { id: "themeSwatch" });
+  theme.appendChild(sw);
+  theme.appendChild(select((state.theme && state.theme.preset) || "none", [["none", "No preset"], ["aggregator", "Aggregator"], ["spotlight", "Spotlight"]], function (value) {
+    state.theme = state.theme || {};
+    if (value === "none") delete state.theme.preset;
+    else state.theme.preset = value;
+    refreshAll();
+  }));
+  head.appendChild(theme);
+  workspace.appendChild(head);
+  workspace.appendChild(el("div", "stage", { id: "stage" }));
+  var preview = el("div", "preview-shell");
+  var pt = el("div", "preview-title");
+  pt.appendChild(document.createTextNode("Live player preview"));
+  var pv = el("span"); pv.id = "previewNote"; pt.appendChild(pv);
+  preview.appendChild(pt);
+  preview.appendChild(el("div", "", { id: "livePreview" }));
+  workspace.appendChild(preview);
+  workspace.appendChild(el("div", "status", { id: "status" }));
+  return workspace;
+}
+
+function renderInspector() {
+  var panel = el("aside", "inspector");
+  var h = el("h2"); h.textContent = "Inspector"; panel.appendChild(h);
+  panel.appendChild(renderStepGroup());
+  panel.appendChild(renderChapterGroup());
+  panel.appendChild(renderDocumentGroup());
+  return panel;
+}
+
+function renderStepGroup() {
+  var step = state.steps[current];
+  var group = el("div", "group", { id: "stepInspector" });
+  group.appendChild(groupTitle("Step " + (current + 1)));
+  group.appendChild(fieldSelect("Type", stepKind(step), [["shot", "Shot"], ["card", "Card"], ["video", "Video"], ["form", "Form"]], function (value) {
+    setStepKind(step, value);
+    render();
+  }));
+  group.appendChild(fieldSelect("Chapter", step.chapter || "", chapterOptions(true), function (value) {
+    if (value) step.chapter = value;
+    else delete step.chapter;
+    refreshAll();
+  }));
+  var kind = stepKind(step);
+  if (kind === "shot") appendShotFields(group, step);
+  else if (kind === "video") appendVideoFields(group, step);
+  else if (kind === "form") appendFormFields(group, step);
+  else appendCardFields(group, step);
+
+  var nav = el("div", "toolbar group");
+  nav.appendChild(button("Move up", current === 0, function () { swap(current, current - 1); }));
+  nav.appendChild(button("Move down", current === state.steps.length - 1, function () { swap(current, current + 1); }));
+  nav.appendChild(button("Delete", state.steps.length <= 1, function () {
+    state.steps.splice(current, 1);
+    current = Math.min(current, state.steps.length - 1);
+    clampChapters();
+    render();
+  }, "warn"));
+  group.appendChild(nav);
+  return group;
+}
+
+function appendShotFields(group, step) {
+  group.appendChild(fieldInput("Image", step.image || "", function (value) { step.image = value; refreshAll(); }, "shots/01.png"));
+  group.appendChild(fieldText("Caption", step.caption || "", function (value) { step.caption = value; refreshAll(); }));
+  group.appendChild(fieldInput("CTA label", (step.cta && step.cta.text) || "", function (value) {
+    step.cta = step.cta || {};
+    step.cta.text = value;
+    if (!step.cta.text && !step.cta.url) step.cta = null;
+    refreshAll();
+  }));
+  group.appendChild(fieldInput("CTA URL", (step.cta && step.cta.url) || "", function (value) {
+    step.cta = step.cta || {};
+    step.cta.url = value;
+    if (!step.cta.text && !step.cta.url) step.cta = null;
+    refreshAll();
+  }, "https://example.com"));
+  group.appendChild(checkField("Show hotspot", !!step.hotspot, function (checked) {
+    step.hotspot = checked ? (step.hotspot || { x: 40, y: 40, w: 20, h: 10 }) : null;
+    refreshAll();
+  }));
+  group.appendChild(hint("Drag the hotspot box on the stage to move it; drag the dot to resize it."));
+}
+
+function appendVideoFields(group, step) {
+  step.video = step.video || { src: "", poster: "" };
+  group.appendChild(fieldInput("Video source", step.video.src || "", function (value) { step.video.src = value; refreshAll(); }, "media/clip.webm"));
+  group.appendChild(fieldInput("Poster image", step.video.poster || "", function (value) { step.video.poster = value; refreshAll(); }, "shots/01.png"));
+  group.appendChild(fieldText("Caption", step.caption || "", function (value) { step.caption = value; refreshAll(); }));
+  var checks = el("div", "grid-2");
+  checks.appendChild(checkField("Autoplay", step.autoplay === true, function (checked) { step.autoplay = checked; refreshAll(); }));
+  checks.appendChild(checkField("Muted", step.muted !== false, function (checked) { step.muted = checked; refreshAll(); }));
+  checks.appendChild(checkField("Loop", step.loop === true, function (checked) { step.loop = checked; refreshAll(); }));
+  checks.appendChild(checkField("Controls", step.controls === true, function (checked) { step.controls = checked; refreshAll(); }));
+  checks.appendChild(checkField("Advance on end", step.advanceOnEnd === true, function (checked) { step.advanceOnEnd = checked; refreshAll(); }));
+  group.appendChild(checks);
+  group.appendChild(checkField("Show hotspot", !!step.hotspot, function (checked) {
+    step.hotspot = checked ? (step.hotspot || { x: 40, y: 40, w: 20, h: 10 }) : null;
+    refreshAll();
+  }));
+}
+
+function appendCardFields(group, step) {
+  group.appendChild(fieldInput("Title", step.title || "", function (value) { step.title = value; refreshAll(); }));
+  group.appendChild(fieldText("Subtitle", step.subtitle || "", function (value) { step.subtitle = value; refreshAll(); }));
+  group.appendChild(fieldInput("Background image", step.background || "", function (value) { step.background = value; refreshAll(); }, "shots/01.png"));
+  group.appendChild(fieldSelect("Blur", step.blur || "medium", BLURS.map(function (b) { return [b, b]; }), function (value) { step.blur = value; refreshAll(); }));
+  group.appendChild(buttonList(step));
+}
+
+function appendFormFields(group, step) {
+  step.form = step.form || { fields: [], submitText: "Submit", action: "next" };
+  group.appendChild(fieldInput("Title", step.title || "", function (value) { step.title = value; refreshAll(); }));
+  group.appendChild(fieldText("Subtitle", step.subtitle || "", function (value) { step.subtitle = value; refreshAll(); }));
+  group.appendChild(fieldInput("Background image", step.background || "", function (value) { step.background = value; refreshAll(); }, "shots/01.png"));
+  group.appendChild(fieldSelect("Blur", step.blur || "medium", BLURS.map(function (b) { return [b, b]; }), function (value) { step.blur = value; refreshAll(); }));
+  var fg = el("div", "group");
+  fg.appendChild(groupTitle("Fields"));
+  if (!Array.isArray(step.form.fields)) step.form.fields = [];
+  step.form.fields.forEach(function (field, i) {
+    var row = el("div", "mini-row");
+    row.appendChild(compactInput("Label", field.label || "", function (value) { field.label = value; refreshAll(); }));
+    row.appendChild(compactInput("Name", field.name || "", function (value) { field.name = value; refreshAll(); }));
+    row.appendChild(smallButton("x", false, function () { step.form.fields.splice(i, 1); render(); }, "warn"));
+    fg.appendChild(row);
+  });
+  fg.appendChild(button("Add field", false, function () {
+    step.form.fields.push({ label: "New field", name: "field_" + (step.form.fields.length + 1), type: "text" });
+    render();
+  }));
+  group.appendChild(fg);
+  var sg = el("div", "group");
+  sg.appendChild(groupTitle("Submit"));
+  sg.appendChild(fieldInput("Button label", step.form.submitText || "Submit", function (value) {
+    step.form.submitText = value;
+    step.buttons = [{ text: value || "Submit", goTo: step.form.action || "next" }];
+    refreshAll();
+  }));
+  sg.appendChild(goToField("Action", step.form.action || "next", function (value) {
+    step.form.action = value;
+    step.buttons = [{ text: step.form.submitText || "Submit", goTo: value }];
+    refreshAll();
+  }));
+  sg.appendChild(hint("Form authoring is exported as a schema-compatible card step with form metadata because the current schema does not define type=form."));
+  group.appendChild(sg);
+}
+
+function buttonList(step) {
+  var group = el("div", "group");
+  group.appendChild(groupTitle("Buttons"));
+  if (!Array.isArray(step.buttons)) step.buttons = [];
+  step.buttons.forEach(function (buttonSpec, i) {
+    var row = el("div", "button-row");
+    row.appendChild(compactInput("Label", buttonSpec.text || "", function (value) { buttonSpec.text = value; refreshAll(); }));
+    row.appendChild(compactGoTo("Go to", buttonSpec.goTo == null ? "next" : buttonSpec.goTo, function (value) { buttonSpec.goTo = value; refreshAll(); }));
+    row.appendChild(smallButton("x", false, function () { step.buttons.splice(i, 1); render(); }, "warn"));
+    group.appendChild(row);
+  });
+  group.appendChild(button("Add button", false, function () {
+    step.buttons.push({ text: "Continue", goTo: "next" });
+    render();
+  }));
+  group.appendChild(hint("Branch targets are selected as steps, chapters, navigation keywords, or URLs. Numeric step indexes are written only at export time."));
+  return group;
+}
+
+function renderChapterGroup() {
+  var group = el("div", "group");
+  group.appendChild(groupTitle("Chapters"));
+  if (!state.chapters.length) group.appendChild(hint("No chapters yet. Add one to make chapter jumps available."));
+  state.chapters.forEach(function (chapter, i) {
+    var row = el("div", "chapter-row");
+    row.appendChild(compactInput("ID", chapter.id || "", function (value) { chapter.id = slug(value); refreshAll(); }));
+    row.appendChild(compactInput("Title", chapter.title || "", function (value) { chapter.title = value; refreshAll(); }));
+    row.appendChild(compactSelect("Start", String(chapter.start || 0), stepOptions(false), function (value) { chapter.start = Number(value); refreshAll(); }));
+    row.appendChild(smallButton("x", false, function () {
+      var id = chapter.id;
+      state.chapters.splice(i, 1);
+      state.steps.forEach(function (step) { if (step.chapter === id) delete step.chapter; });
+      render();
+    }, "warn"));
+    group.appendChild(row);
+  });
+  group.appendChild(button("Add chapter", false, function () {
+    var id = uniqueChapterId("chapter");
+    state.chapters.push({ id: id, title: "Chapter " + state.chapters.length, start: current });
+    state.steps[current].chapter = id;
+    render();
+  }));
+  return group;
+}
+
+function renderDocumentGroup() {
+  var group = el("div", "group");
+  group.appendChild(groupTitle("Demo"));
+  var size = state.size || {};
+  group.appendChild(elGrid([
+    fieldInput("Width", size.width || "", function (value) { state.size = state.size || {}; state.size.width = value === "" ? "" : Number(value); refreshAll(); }),
+    fieldInput("Height", size.height || "", function (value) { state.size = state.size || {}; state.size.height = value === "" ? "" : Number(value); refreshAll(); })
+  ], "grid-2"));
+  group.appendChild(fieldInput("Analytics beacon", (state.analytics && state.analytics.beacon) || "", function (value) {
+    if (!value) delete state.analytics;
+    else state.analytics = { beacon: value };
+    refreshAll();
+  }, "https://example.com/analytics"));
+  group.appendChild(hint("Validation below mirrors cli/schema.js. Export stays disabled until the current demo passes."));
+  return group;
+}
+
+function refreshAll() {
+  normalize();
+  renderStepList();
+  renderStage();
+  updateThemeSwatch();
+  updateValidation();
+  scheduleLivePreview();
+}
+
+function renderStepList() {
+  var list = document.getElementById("stepList");
+  if (!list) return;
+  list.textContent = "";
+  state.steps.forEach(function (step, index) {
+    var starts = state.chapters.filter(function (chapter) { return chapter.start === index; });
+    starts.forEach(function (chapter) {
+      var boundary = el("div", "boundary");
+      boundary.textContent = chapter.title || chapter.id || "Chapter";
+      list.appendChild(boundary);
+    });
+    var item = el("button", "step-item" + (index === current ? " is-active" : ""));
+    item.type = "button";
+    item.addEventListener("click", function () { current = index; render(); });
+    var kind = stepKind(step);
+    var badge = el("span", "badge " + kind);
+    badge.textContent = kind.slice(0, 1).toUpperCase();
+    item.appendChild(badge);
+    var title = el("span", "step-title");
+    var strong = el("strong"); strong.textContent = (index + 1) + ". " + stepLabel(step, index);
+    var meta = el("span"); meta.textContent = kind + (step.chapter ? " / " + step.chapter : "");
+    title.appendChild(strong); title.appendChild(meta);
+    item.appendChild(title);
+    list.appendChild(item);
+  });
+}
+
+function renderStage() {
+  var stage = document.getElementById("stage");
+  if (!stage) return;
+  var step = state.steps[current];
+  var kind = stepKind(step);
+  stage.textContent = "";
+  if (kind === "shot") renderMediaStage(stage, step, step.image, false);
+  else if (kind === "video") renderMediaStage(stage, step, step.video && (step.video.poster || step.video.src), true);
+  else renderCardStage(stage, step, kind === "form");
+}
+
+function renderMediaStage(stage, step, src, isVideo) {
+  if (src) {
+    if (isVideo && step.video && step.video.src && !step.video.poster) {
+      var video = el("video");
+      video.src = resolveMedia(step.video.src);
+      video.muted = true;
+      video.controls = true;
+      stage.appendChild(video);
+    } else {
+      var img = el("img");
+      img.src = resolveMedia(src);
+      img.alt = "";
+      stage.appendChild(img);
+    }
+  } else {
+    stage.appendChild(placeholder(isVideo ? "Add a video source or poster." : "Add an image path to preview this shot."));
+  }
   if (step.hotspot) {
-    var hot = document.createElement("div"); hot.className = "hot";
+    var hot = el("div", "hot");
     placeHot(hot, step.hotspot);
-    var grip = document.createElement("div"); grip.className = "grip";
+    var grip = el("div", "grip");
     hot.appendChild(grip);
     stage.appendChild(hot);
     enableDrag(hot, grip, stage, step);
   }
-  wrap.appendChild(stage);
+  if (step.caption || (step.cta && step.cta.url)) {
+    var cap = el("div", "caption");
+    cap.textContent = step.caption || "";
+    if (step.cta && step.cta.url) {
+      if (step.caption) cap.appendChild(document.createElement("br"));
+      var link = el("strong");
+      link.textContent = step.cta.text || "Learn more";
+      cap.appendChild(link);
+    }
+    stage.appendChild(cap);
+  }
+}
 
-  var panel = document.createElement("div"); panel.className = "panel";
-  panel.innerHTML = '<h2>Step ' + (current + 1) + ' of ' + state.steps.length + '</h2>';
+function renderCardStage(stage, step, isForm) {
+  if (step.background) {
+    var img = el("img");
+    img.src = resolveMedia(step.background);
+    img.alt = "";
+    stage.appendChild(img);
+  }
+  var card = el("div", "card-preview" + (step.background ? " has-bg" : ""));
+  var inner = el("div", "card-inner");
+  var title = el("h3"); title.textContent = step.title || (isForm ? "Untitled form" : "Untitled card");
+  inner.appendChild(title);
+  if (step.subtitle) {
+    var sub = el("p"); sub.textContent = step.subtitle; inner.appendChild(sub);
+  }
+  if (isForm) {
+    var fields = el("div", "form-fields");
+    var formFields = step.form && Array.isArray(step.form.fields) ? step.form.fields : [];
+    formFields.forEach(function (field) {
+      var item = el("span");
+      item.textContent = field.label || field.name || "Field";
+      fields.appendChild(item);
+    });
+    var submit = el("span");
+    submit.textContent = (step.form && step.form.submitText) || "Submit";
+    fields.appendChild(submit);
+    inner.appendChild(fields);
+  } else if (Array.isArray(step.buttons) && step.buttons.length) {
+    var actions = el("div", "card-actions");
+    step.buttons.forEach(function (buttonSpec) {
+      var b = el("span");
+      b.textContent = buttonSpec.text || "Continue";
+      actions.appendChild(b);
+    });
+    inner.appendChild(actions);
+  }
+  card.appendChild(inner);
+  stage.appendChild(card);
+}
 
-  panel.appendChild(field("Caption", "textarea", step.caption || "", function (v) { step.caption = v; }));
+function scheduleLivePreview() {
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(renderLivePreview, 140);
+}
 
-  var ctaText = field("CTA label", "input", (step.cta && step.cta.text) || "", function (v) {
-    if (!v && !(step.cta && step.cta.url)) { step.cta = null; return; }
-    step.cta = step.cta || {}; step.cta.text = v;
+function renderLivePreview() {
+  var node = document.getElementById("livePreview");
+  var note = document.getElementById("previewNote");
+  if (!node) return;
+  if (player && player.destroy) {
+    try { player.destroy(); } catch (e) {}
+    player = null;
+  }
+  if (lastValidation.length) {
+    node.textContent = "Fix validation issues to render the player preview.";
+    if (note) note.textContent = "blocked";
+    return;
+  }
+  if (!window.Flowshot) {
+    node.textContent = "Player script unavailable.";
+    if (note) note.textContent = "unavailable";
+    return;
+  }
+  try {
+    player = new window.Flowshot(node, buildExportDemo(), { base: base, analytics: false });
+    if (note) note.textContent = "valid";
+  } catch (e) {
+    node.textContent = e.message;
+    if (note) note.textContent = "error";
+  }
+}
+
+function updateThemeSwatch() {
+  var preset = (state.theme && state.theme.preset) || "none";
+  var sw = document.getElementById("themeSwatch");
+  if (sw) sw.style.background = (PRESETS[preset] || PRESETS.none).accent;
+  document.documentElement.style.setProperty("--accent", (PRESETS[preset] || PRESETS.none).accent);
+  document.documentElement.style.setProperty("--accent-soft", preset === "spotlight" ? "#fce7f3" : preset === "aggregator" ? "#dff3ed" : "#dbeafe");
+}
+
+function updateValidation() {
+  var demo = buildExportDemo();
+  lastValidation = validateDemo(demo);
+  var status = document.getElementById("status");
+  var exportButton = document.getElementById("export");
+  if (exportButton) exportButton.disabled = lastValidation.length > 0;
+  if (!status) return;
+  if (!lastValidation.length) {
+    status.className = "status";
+    status.textContent = "Valid demo.json. Export is ready.";
+  } else {
+    status.className = "status bad";
+    status.innerHTML = "<strong>Export blocked</strong><ul>" + lastValidation.map(function (e) { return "<li>" + escapeHtml(e) + "</li>"; }).join("") + "</ul>";
+  }
+}
+
+function buildExportDemo() {
+  normalize();
+  var out = clone(state);
+  if (!out.title) delete out.title;
+  if (out.theme) {
+    if (!out.theme.preset) delete out.theme.preset;
+    if (!Object.keys(out.theme).length) delete out.theme;
+  }
+  if (out.analytics && !out.analytics.beacon) delete out.analytics;
+  if (out.size && (out.size.width === "" || out.size.height === "")) delete out.size;
+  if (Array.isArray(out.chapters) && !out.chapters.length) delete out.chapters;
+  if (Array.isArray(out.chapters)) {
+    out.chapters.forEach(function (chapter) {
+      chapter.id = slug(chapter.id || "");
+      chapter.start = Number(chapter.start || 0);
+    });
+  }
+  out.steps = out.steps.map(cleanStep);
+  return out;
+}
+
+function cleanStep(step) {
+  var out = clone(step);
+  var kind = stepKind(out);
+  if (!out.chapter) delete out.chapter;
+  if (kind === "shot") {
+    delete out.type; delete out.video; delete out.title; delete out.subtitle; delete out.background; delete out.blur; delete out.buttons; delete out.form;
+    if (!out.caption) delete out.caption;
+    if (!out.cta || !out.cta.url) delete out.cta;
+    if (out.hotspot == null) out.hotspot = null;
+    return out;
+  }
+  if (kind === "video") {
+    out.type = "video";
+    out.video = out.video || {};
+    if (!out.video.poster) delete out.video.poster;
+    if (!out.caption) delete out.caption;
+    if (!out.cta || !out.cta.url) delete out.cta;
+    if (out.hotspot == null) out.hotspot = null;
+    ["autoplay", "muted", "loop", "controls", "advanceOnEnd"].forEach(function (key) { out[key] = out[key] === true; });
+    return out;
+  }
+  out.type = "card";
+  delete out.image; delete out.video; delete out.hotspot; delete out.cta; delete out.caption;
+  if (!out.subtitle) delete out.subtitle;
+  if (!out.background) delete out.background;
+  if (!out.blur) delete out.blur;
+  if (!Array.isArray(out.buttons)) out.buttons = [];
+  out.buttons = out.buttons.map(function (buttonSpec) {
+    return { text: buttonSpec.text || "", goTo: normalizeGoTo(buttonSpec.goTo) };
   });
-  var ctaUrl = field("CTA link", "input", (step.cta && step.cta.url) || "", function (v) {
-    if (!v && !(step.cta && step.cta.text)) { step.cta = null; return; }
-    step.cta = step.cta || {}; step.cta.url = v;
+  if (kind === "form") {
+    out.form = out.form || { fields: [] };
+    out.form.submitText = out.form.submitText || (out.buttons[0] && out.buttons[0].text) || "Submit";
+    out.form.action = normalizeGoTo(out.form.action || (out.buttons[0] && out.buttons[0].goTo) || "next");
+    out.buttons = [{ text: out.form.submitText, goTo: out.form.action }];
+  } else {
+    delete out.form;
+  }
+  return out;
+}
+
+function normalizeGoTo(value) {
+  if (value == null || value === "") return "next";
+  if (typeof value === "number") return value;
+  var text = String(value);
+  if (/^step:\d+$/.test(text)) return Number(text.slice(5));
+  if (/^chapter:/.test(text)) return "#" + text.slice(8);
+  return text;
+}
+
+function goToField(label, value, onChange) {
+  return fieldWrap(label, goToSelect(value, onChange));
+}
+
+function compactGoTo(label, value, onChange) {
+  return compactWrap(label, goToSelect(value, onChange));
+}
+
+function goToSelect(value, onChange) {
+  var currentValue = encodeGoTo(value);
+  var wrap = el("div");
+  var sel = select(currentValue, goToOptions(currentValue), function (selected) {
+    if (selected === "url") {
+      url.style.display = "block";
+      onChange(url.value || "https://example.com");
+    } else {
+      url.style.display = "none";
+      onChange(normalizeGoTo(selected));
+    }
   });
-  panel.appendChild(ctaText); panel.appendChild(ctaUrl);
-
-  var check = document.createElement("label"); check.className = "check";
-  var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!step.hotspot;
-  cb.onchange = function () {
-    step.hotspot = cb.checked ? { x: 40, y: 40, w: 20, h: 10 } : null;
-    render();
-  };
-  check.appendChild(cb); check.appendChild(document.createTextNode("Show hotspot"));
-  panel.appendChild(check);
-
-  var nav = document.createElement("div"); nav.className = "nav";
-  nav.appendChild(btn("Back", current === 0, function () { current--; render(); }));
-  var cnt = document.createElement("span"); cnt.className = "count"; cnt.textContent = (current + 1) + " / " + state.steps.length;
-  nav.appendChild(cnt);
-  nav.appendChild(btn("Next", current === state.steps.length - 1, function () { current++; render(); }));
-  panel.appendChild(nav);
-
-  var tools = document.createElement("div"); tools.className = "nav";
-  tools.appendChild(btn("Move ↑", current === 0, function () { swap(current, current - 1); }));
-  tools.appendChild(btn("Move ↓", current === state.steps.length - 1, function () { swap(current, current + 1); }));
-  tools.appendChild(btn("Delete", state.steps.length <= 1, function () {
-    state.steps.splice(current, 1); if (current >= state.steps.length) current = state.steps.length - 1; render();
-  }));
-  panel.appendChild(tools);
-
-  var hint = document.createElement("div"); hint.className = "hint";
-  hint.textContent = "Drag the box to move the hotspot; drag the dot to resize.";
-  panel.appendChild(hint);
-
-  wrap.appendChild(panel);
-  root.appendChild(wrap);
+  var url = el("input");
+  url.placeholder = "https://example.com";
+  url.value = /^https?:\/\//i.test(String(value || "")) ? value : "";
+  url.style.display = currentValue === "url" ? "block" : "none";
+  url.style.marginTop = "6px";
+  url.addEventListener("input", function () { onChange(url.value); });
+  wrap.appendChild(sel);
+  wrap.appendChild(url);
+  return wrap;
 }
 
-function field(labelText, kind, value, onInput) {
-  var w = document.createElement("div");
-  var l = document.createElement("label"); l.textContent = labelText; w.appendChild(l);
-  var input = document.createElement(kind === "textarea" ? "textarea" : "input");
-  input.value = value;
-  input.addEventListener("input", function () { onInput(input.value); });
-  w.appendChild(input);
-  return w;
+function encodeGoTo(value) {
+  if (typeof value === "number") return "step:" + value;
+  if (value === "next" || value === "prev" || value === "restart") return value;
+  if (typeof value === "string" && value.charAt(0) === "#") return "chapter:" + value.slice(1);
+  if (/^https?:\/\//i.test(String(value || ""))) return "url";
+  return value ? String(value) : "next";
 }
-function btn(label, disabled, onClick) {
-  var b = document.createElement("button"); b.className = "btn"; b.textContent = label;
-  b.disabled = !!disabled; b.onclick = onClick; return b;
+
+function goToOptions(currentValue) {
+  var opts = [["next", "Next"], ["prev", "Previous"], ["restart", "Restart"]];
+  stepOptions(false).forEach(function (opt) { opts.push(["step:" + opt[0], "Step " + (Number(opt[0]) + 1) + ": " + opt[1]]); });
+  state.chapters.forEach(function (chapter) { opts.push(["chapter:" + chapter.id, "Chapter: " + (chapter.title || chapter.id)]); });
+  opts.push(["url", "URL..."]);
+  if (!opts.some(function (opt) { return opt[0] === currentValue; })) opts.push([currentValue, currentValue]);
+  return opts;
 }
-function swap(a, b) { var s = state.steps; var t = s[a]; s[a] = s[b]; s[b] = t; current = b; render(); }
+
+function chapterOptions(withNone) {
+  var opts = withNone ? [["", "No chapter"]] : [];
+  state.chapters.forEach(function (chapter) { opts.push([chapter.id, chapter.title || chapter.id]); });
+  return opts;
+}
+
+function stepOptions() {
+  return state.steps.map(function (step, index) {
+    return [String(index), stepLabel(step, index).slice(0, 34)];
+  });
+}
+
+function currentChapterId() {
+  var found = "";
+  state.chapters.forEach(function (chapter) {
+    if (chapter.start <= current) found = chapter.id;
+  });
+  return found;
+}
+
+function clampChapters() {
+  state.chapters.forEach(function (chapter) {
+    chapter.start = clamp(Number(chapter.start) || 0, 0, state.steps.length - 1);
+  });
+}
+
+function swap(a, b) {
+  var t = state.steps[a];
+  state.steps[a] = state.steps[b];
+  state.steps[b] = t;
+  state.chapters.forEach(function (chapter) {
+    if (chapter.start === a) chapter.start = b;
+    else if (chapter.start === b) chapter.start = a;
+  });
+  current = b;
+  render();
+}
 
 function placeHot(hot, h) {
-  hot.style.left = h.x + "%"; hot.style.top = h.y + "%"; hot.style.width = h.w + "%"; hot.style.height = h.h + "%";
+  hot.style.left = h.x + "%";
+  hot.style.top = h.y + "%";
+  hot.style.width = h.w + "%";
+  hot.style.height = h.h + "%";
 }
 
 function enableDrag(hot, grip, stage, step) {
-  var mode = null, sx, sy, orig;
+  var mode = null, sx = 0, sy = 0, orig = null;
   function rect() { return stage.getBoundingClientRect(); }
-  function down(e, m) { mode = m; sx = e.clientX; sy = e.clientY; orig = Object.assign({}, step.hotspot); e.preventDefault(); e.stopPropagation(); }
+  function down(e, nextMode) {
+    mode = nextMode;
+    sx = e.clientX;
+    sy = e.clientY;
+    orig = Object.assign({}, step.hotspot);
+    e.preventDefault();
+    e.stopPropagation();
+  }
   hot.addEventListener("mousedown", function (e) { down(e, "move"); });
   grip.addEventListener("mousedown", function (e) { down(e, "resize"); });
   window.addEventListener("mousemove", function (e) {
-    if (!mode) return;
+    if (!mode || !step.hotspot) return;
     var r = rect();
     var dx = (e.clientX - sx) / r.width * 100;
     var dy = (e.clientY - sy) / r.height * 100;
@@ -168,30 +1162,337 @@ function enableDrag(hot, grip, stage, step) {
       h.h = round(clamp(orig.h + dy, 2, 100 - h.y));
     }
     placeHot(hot, h);
+    updateValidation();
+    scheduleLivePreview();
   });
   window.addEventListener("mouseup", function () { mode = null; });
 }
 
+function fieldInput(label, value, onInput, placeholder) {
+  var input = el("input");
+  input.value = value == null ? "" : value;
+  input.placeholder = placeholder || "";
+  input.addEventListener("input", function () { onInput(input.value); });
+  return fieldWrap(label, input);
+}
+
+function fieldText(label, value, onInput) {
+  var input = el("textarea");
+  input.value = value == null ? "" : value;
+  input.addEventListener("input", function () { onInput(input.value); });
+  return fieldWrap(label, input);
+}
+
+function fieldSelect(label, value, opts, onChange) {
+  return fieldWrap(label, select(value, opts, onChange));
+}
+
+function compactInput(label, value, onInput) {
+  var input = el("input");
+  input.value = value == null ? "" : value;
+  input.addEventListener("input", function () { onInput(input.value); });
+  return compactWrap(label, input);
+}
+
+function compactSelect(label, value, opts, onChange) {
+  return compactWrap(label, select(value, opts, onChange));
+}
+
+function select(value, opts, onChange) {
+  var s = el("select");
+  opts.forEach(function (opt) {
+    var o = el("option");
+    o.value = opt[0];
+    o.textContent = opt[1];
+    s.appendChild(o);
+  });
+  s.value = value == null ? "" : String(value);
+  s.addEventListener("change", function () { onChange(s.value); });
+  return s;
+}
+
+function checkField(label, checked, onChange) {
+  var l = el("label", "inline");
+  var input = el("input");
+  input.type = "checkbox";
+  input.checked = !!checked;
+  input.addEventListener("change", function () { onChange(input.checked); });
+  l.appendChild(input);
+  l.appendChild(document.createTextNode(label));
+  return l;
+}
+
+function fieldWrap(label, child) {
+  var w = el("div", "field");
+  var l = el("label"); l.textContent = label; w.appendChild(l);
+  w.appendChild(child);
+  return w;
+}
+
+function compactWrap(label, child) {
+  var w = el("div", "field");
+  var l = el("label"); l.textContent = label; w.appendChild(l);
+  w.appendChild(child);
+  return w;
+}
+
+function groupTitle(text) {
+  var h = el("div", "group-title");
+  h.textContent = text;
+  return h;
+}
+
+function button(label, disabled, onClick, variant) {
+  var b = el("button", "btn" + (variant ? " " + variant : ""));
+  b.type = "button";
+  b.textContent = label;
+  b.disabled = !!disabled;
+  b.addEventListener("click", onClick);
+  return b;
+}
+
+function smallButton(label, disabled, onClick, variant) {
+  var b = el("button", "small-btn" + (variant ? " " + variant : ""));
+  b.type = "button";
+  b.textContent = label;
+  b.disabled = !!disabled;
+  b.addEventListener("click", onClick);
+  return b;
+}
+
+function elGrid(children, cls) {
+  var g = el("div", cls);
+  children.forEach(function (child) { g.appendChild(child); });
+  return g;
+}
+
+function hint(text) {
+  var h = el("div", "hint");
+  h.textContent = text;
+  return h;
+}
+
+function placeholder(text) {
+  var p = el("div", "placeholder");
+  p.textContent = text;
+  return p;
+}
+
+function el(tag, cls, attrs) {
+  var n = document.createElement(tag || "div");
+  if (cls) n.className = cls;
+  if (attrs) {
+    Object.keys(attrs).forEach(function (key) { n.setAttribute(key, attrs[key]); });
+  }
+  return n;
+}
+
+function slug(text) {
+  return String(text || "").trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "";
+}
+
+function uniqueChapterId(seed) {
+  var baseId = slug(seed) || "chapter";
+  var id = baseId;
+  var i = 2;
+  while (state.chapters.some(function (chapter) { return chapter.id === id; })) {
+    id = baseId + "-" + i;
+    i += 1;
+  }
+  return id;
+}
+
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function round(n) { return Math.round(n * 100) / 100; }
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, function (ch) {
+    return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch];
+  });
+}
+
+function downloadDemo() {
+  var demo = buildExportDemo();
+  var errors = validateDemo(demo);
+  if (errors.length) {
+    updateValidation();
+    return;
+  }
+  var blob = new Blob([JSON.stringify(demo, null, 2) + "\n"], { type: "application/json" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "demo.json";
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+}
+
+document.getElementById("newDemo").addEventListener("click", function () { load(defaultDemo(), ""); });
+document.getElementById("export").addEventListener("click", downloadDemo);
 document.getElementById("file").addEventListener("change", function (e) {
-  var f = e.target.files[0]; if (!f) return;
+  var f = e.target.files[0];
+  if (!f) return;
   var r = new FileReader();
-  r.onload = function () { try { load(JSON.parse(r.result), ""); } catch (err) { alert("Invalid JSON: " + err.message); } };
+  r.onload = function () {
+    try { load(JSON.parse(r.result), ""); }
+    catch (err) { alert("Invalid JSON: " + err.message); }
+  };
   r.readAsText(f);
 });
 
-document.getElementById("export").addEventListener("click", function () {
-  var blob = new Blob([JSON.stringify(state, null, 2) + "\n"], { type: "application/json" });
-  var a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = "demo.json"; a.click();
-  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-});
-
-(function () {
+(function boot() {
   var url = new URLSearchParams(location.search).get("demo");
-  if (url) fetch(url).then(function (r) { return r.json(); }).then(function (d) { load(d, url); }).catch(function (e) {
-    document.getElementById("root").innerHTML = '<div class="empty">Could not load ' + url + ': ' + e.message + '</div>';
-  });
+  if (url) {
+    fetch(url).then(function (r) { return r.json(); }).then(function (d) { load(d, url); }).catch(function (e) {
+      document.getElementById("root").innerHTML = '<div class="empty">Could not load ' + escapeHtml(url) + ': ' + escapeHtml(e.message) + '</div>';
+    });
+  } else {
+    load(defaultDemo(), "");
+  }
 })();
+
+window.__flowshotEditor = {
+  load: load,
+  buildExportDemo: buildExportDemo,
+  validate: function () { return validateDemo(buildExportDemo()); },
+  state: function () { return state; },
+  setCurrent: function (index) { current = index; render(); }
+};
+
+// Inline copy of validateDemo from cli/schema.js. This standalone editor has no build step,
+// so export gating intentionally mirrors the CLI validator in place.
+function validateDemo(demo) {
+  var errors = [];
+  if (!demo || typeof demo !== "object") return ["demo must be an object"];
+  if (!Array.isArray(demo.steps) || demo.steps.length === 0) {
+    errors.push("demo.steps must be a non-empty array");
+    return errors;
+  }
+  if (demo.size && (!isPosInt(demo.size.width) || !isPosInt(demo.size.height))) {
+    errors.push("size must have positive integer width and height");
+  }
+  if (demo.analytics != null) {
+    if (typeof demo.analytics !== "object") errors.push("analytics must be an object");
+    else if (demo.analytics.beacon != null && typeof demo.analytics.beacon !== "string") errors.push("analytics.beacon must be a string");
+  }
+  validateChapters(demo, demo.steps.length, errors);
+  demo.steps.forEach(function (step, i) {
+    var at = "steps[" + i + "]";
+    if (!step || typeof step !== "object") { errors.push(at + " must be an object"); return; }
+    validateStepType(step, at, errors);
+    if (step.type === "card") {
+      validateCardStep(step, at, errors);
+      validateChapterRef(demo, step, at, errors);
+      return;
+    }
+    if (step.type === "video") {
+      validateVideoStep(step, at, errors);
+      validateMediaOverlays(step, at, errors);
+      validateChapterRef(demo, step, at, errors);
+      return;
+    }
+    if (typeof step.image !== "string" || !step.image) errors.push(at + ".image is required");
+    validateMediaOverlays(step, at, errors);
+    validateChapterRef(demo, step, at, errors);
+  });
+  return errors;
+}
+
+function validateStepType(step, at, errors) {
+  if (step.type != null && ["shot", "card", "video"].indexOf(step.type) === -1) {
+    errors.push(at + '.type must be "shot", "card", or "video"');
+  }
+}
+
+function validateCardStep(step, at, errors) {
+  if (typeof step.title !== "string" || !step.title) errors.push(at + ".title is required for card steps");
+  if (step.subtitle != null && typeof step.subtitle !== "string") errors.push(at + ".subtitle must be a string");
+  if (step.background != null && (typeof step.background !== "string" || !step.background)) errors.push(at + ".background must be a non-empty string");
+  if (step.blur != null && BLURS.indexOf(step.blur) === -1) errors.push(at + ".blur must be one of: " + BLURS.join(", "));
+  if (step.buttons != null) {
+    if (!Array.isArray(step.buttons)) {
+      errors.push(at + ".buttons must be an array");
+      return;
+    }
+    step.buttons.forEach(function (buttonSpec, i) {
+      var btnAt = at + ".buttons[" + i + "]";
+      if (!buttonSpec || typeof buttonSpec !== "object") { errors.push(btnAt + " must be an object"); return; }
+      if (typeof buttonSpec.text !== "string" || !buttonSpec.text) errors.push(btnAt + ".text is required");
+      if (!validGoTo(buttonSpec.goTo)) errors.push(btnAt + ".goTo must be a step index, #chapterId, next, prev, restart, or http(s) URL");
+    });
+  }
+}
+
+function validateVideoStep(step, at, errors) {
+  if (!step.video || typeof step.video !== "object") {
+    errors.push(at + ".video must be { src, poster }");
+  } else {
+    if (typeof step.video.src !== "string" || !step.video.src) errors.push(at + ".video.src is required");
+    if (step.video.poster != null && typeof step.video.poster !== "string") errors.push(at + ".video.poster must be a string");
+  }
+  ["autoplay", "muted", "loop", "controls", "advanceOnEnd"].forEach(function (key) {
+    if (step[key] != null && typeof step[key] !== "boolean") errors.push(at + "." + key + " must be a boolean");
+  });
+}
+
+function validateMediaOverlays(step, at, errors) {
+  if (step.hotspot != null) {
+    var h = step.hotspot;
+    ["x", "y", "w", "h"].forEach(function (k) {
+      if (typeof h[k] !== "number" || h[k] < 0 || h[k] > 100) errors.push(at + ".hotspot." + k + " must be a number in [0,100]");
+    });
+  }
+  if (step.cta != null && (typeof step.cta !== "object" || typeof step.cta.url !== "string")) {
+    errors.push(at + ".cta must be { text, url }");
+  }
+}
+
+function validateChapters(doc, stepCount, errors) {
+  if (doc.chapters == null) return;
+  if (!Array.isArray(doc.chapters)) {
+    errors.push("chapters must be an array");
+    return;
+  }
+  var seen = {};
+  doc.chapters.forEach(function (chapter, i) {
+    var at = "chapters[" + i + "]";
+    if (!chapter || typeof chapter !== "object") { errors.push(at + " must be an object"); return; }
+    if (typeof chapter.id !== "string" || !chapter.id) errors.push(at + ".id is required");
+    else if (seen[chapter.id]) errors.push(at + ".id must be unique");
+    else seen[chapter.id] = true;
+    if (typeof chapter.title !== "string" || !chapter.title) errors.push(at + ".title is required");
+    if (!isIntInRange(chapter.start, 0, stepCount - 1)) errors.push(at + ".start must be an in-range step index");
+  });
+}
+
+function validateChapterRef(doc, step, at, errors) {
+  if (step.chapter == null) return;
+  if (typeof step.chapter !== "string" || !step.chapter) {
+    errors.push(at + ".chapter must be a string");
+    return;
+  }
+  if (Array.isArray(doc.chapters) && !doc.chapters.some(function (chapter) { return chapter && chapter.id === step.chapter; })) {
+    errors.push(at + ".chapter must match a chapter id");
+  }
+}
+
+function validGoTo(goTo) {
+  if (isNonNegInt(goTo)) return true;
+  if (typeof goTo !== "string") return false;
+  if (goTo === "next" || goTo === "prev" || goTo === "restart") return true;
+  if (/^#[A-Za-z0-9_-]+$/.test(goTo)) return true;
+  return /^https?:\/\//i.test(goTo);
+}
+
+function isPosInt(n) {
+  return typeof n === "number" && Number.isFinite(n) && n > 0 && Math.floor(n) === n;
+}
+
+function isNonNegInt(n) {
+  return typeof n === "number" && Number.isFinite(n) && n >= 0 && Math.floor(n) === n;
+}
+
+function isIntInRange(n, min, max) {
+  return typeof n === "number" && Number.isFinite(n) && Math.floor(n) === n && n >= min && n <= max;
+}
 </script>
 </body>
 </html>
