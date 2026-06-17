@@ -261,6 +261,129 @@ async function captureFrame(page, frame, filename, targetLocator, options = {}) 
   return { filename, clip, targetBox, hotspot };
 }
 
+function captureTarget(frame, name) {
+  return frame.locator(`[data-flowshot-capture="${name}"]`).first();
+}
+
+async function markSourcesCaptureTargets(frame) {
+  await cleanFrame(frame);
+  await frame.locator("body").evaluate(() => {
+    document.querySelectorAll("[data-flowshot-capture]").forEach((el) => {
+      el.removeAttribute("data-flowshot-capture");
+    });
+
+    const addSource = Array.from(document.querySelectorAll("a, button"))
+      .find((el) => /Add a new source/i.test(el.textContent || ""));
+    const toolbar = addSource?.closest(".flex.w-full.flex-shrink-0");
+    const actionPanel = addSource?.parentElement;
+    if (!addSource || !toolbar || !actionPanel) throw new Error("Could not locate the complete add-source action panel for capture.");
+
+    toolbar.style.overflow = "visible";
+    toolbar.style.height = "225px";
+    toolbar.style.background = "#eef5ff";
+    actionPanel.style.boxSizing = "border-box";
+    actionPanel.style.width = "360px";
+    actionPanel.style.height = "225px";
+    actionPanel.style.padding = "84px 32px";
+    actionPanel.style.background = "#eef5ff";
+    actionPanel.style.border = "1px solid #d8e6f5";
+    actionPanel.style.borderRadius = "8px";
+    actionPanel.style.overflow = "hidden";
+    actionPanel.style.position = "relative";
+    actionPanel.style.zIndex = "2";
+    addSource.setAttribute("data-flowshot-capture", "add-source-button");
+    toolbar.setAttribute("data-flowshot-capture", "sources-toolbar");
+    actionPanel.setAttribute("data-flowshot-capture", "sources-action-panel");
+  });
+}
+
+async function markSourceEditCaptureTargets(frame) {
+  await cleanFrame(frame);
+  await frame.locator("body").evaluate(() => {
+    document.querySelectorAll("[data-flowshot-capture]").forEach((el) => {
+      el.removeAttribute("data-flowshot-capture");
+    });
+
+    const sourceInput = document.querySelector('input[placeholder="https://"]');
+    const panel = document.querySelector("#wpra-page-sidebar > div");
+    if (!sourceInput || !panel) throw new Error("Could not locate the source-edit settings form panel.");
+
+    const sourceGroup = sourceInput.closest(".flex.flex-col.gap-2");
+    const topDetailsSection = sourceGroup?.closest(".flex.flex-shrink-0.flex-col.gap-8");
+    const validateIcon = sourceGroup?.querySelector("svg.text-alert-green");
+
+    const labels = Array.from(document.querySelectorAll("label, span, div"));
+    const curateLabel = labels.find((el) => (el.textContent || "").trim() === "Curate posts");
+    const curateRow = curateLabel?.closest("div");
+    const curateCheckbox = topDetailsSection?.querySelector('input[type="checkbox"]');
+
+    const postButton = Array.from(document.querySelectorAll("button"))
+      .find((button) => (button.textContent || "").trim() === "Post");
+    const postTypeGroup = postButton?.closest(".flex.flex-col.gap-2");
+    const postRulesSection = postTypeGroup?.closest(".flex.flex-col.gap-4");
+
+    const required = { sourceGroup, topDetailsSection, validateIcon, curateRow, curateCheckbox, postButton, postRulesSection };
+    for (const [name, el] of Object.entries(required)) {
+      if (!el) throw new Error(`Could not locate ${name} inside the source-edit settings form panel.`);
+    }
+
+    const sidebar = document.querySelector("#wpra-page-sidebar");
+    [sidebar, panel].forEach((el) => {
+      if (!el) return;
+      el.style.width = "530px";
+      el.style.minWidth = "530px";
+      el.style.maxWidth = "530px";
+    });
+    [topDetailsSection, postRulesSection].forEach((section) => {
+      section.style.overflow = "visible";
+      section.style.maxHeight = "none";
+      section.style.height = "auto";
+      section.style.boxSizing = "border-box";
+    });
+    topDetailsSection.style.width = "506px";
+    postRulesSection.style.width = "530px";
+
+    panel.setAttribute("data-flowshot-capture", "settings-panel");
+    topDetailsSection.setAttribute("data-flowshot-capture", "details-section");
+    sourceGroup.setAttribute("data-flowshot-capture", "source-link-group");
+    sourceInput.setAttribute("data-flowshot-capture", "source-link-input");
+    validateIcon.setAttribute("data-flowshot-capture", "validate-icon");
+    curateRow.setAttribute("data-flowshot-capture", "curate-row");
+    curateCheckbox.setAttribute("data-flowshot-capture", "curate-checkbox");
+    postRulesSection.setAttribute("data-flowshot-capture", "post-rules-section");
+    postButton.setAttribute("data-flowshot-capture", "post-type-button");
+  });
+}
+
+async function captureElement(page, frame, filename, captureLocator, targetLocator, options = {}) {
+  await page.waitForTimeout(250);
+  await cleanFrame(frame);
+  await captureLocator.scrollIntoViewIfNeeded();
+  await targetLocator.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(100);
+
+  const captureBox = await captureLocator.boundingBox();
+  const targetBox = await targetLocator.boundingBox();
+  if (!captureBox) throw new Error(`Capture element not found for ${filename}`);
+  if (!targetBox) throw new Error(`Target element not found for ${filename}`);
+
+  const hotspot = insetHotspot(pct(targetBox, captureBox));
+  await captureLocator.screenshot({
+    path: resolve(outDir, filename),
+    animations: "disabled",
+    caret: "hide",
+  });
+  return {
+    filename,
+    mode: "element",
+    element: options.element || null,
+    target: options.target || null,
+    captureBox,
+    targetBox,
+    hotspot,
+  };
+}
+
 async function captureValidationStep(page, frame) {
   await focusSettingsPanel(frame);
   await page.waitForTimeout(250);
@@ -380,6 +503,7 @@ function updateDemo(updates) {
 
   if (byId["paste-feed-url"]) {
     byId["paste-feed-url"].caption = "Paste a trusted RSS feed. You can preview fresh source items before saving.";
+    delete byId["paste-feed-url"].captionPosition;
   }
   if (byId["choose-post-rules"]) {
     byId["choose-post-rules"].caption = "Set post rules. Imported items enter WordPress as posts for editorial review.";
@@ -440,25 +564,64 @@ async function main() {
   await page.goto(`${baseUrl}/wp-admin/admin.php?page=wprss-aggregator&subPage=sources`, { waitUntil: "networkidle" });
   await frame.locator("body").waitFor({ state: "visible", timeout: 15000 });
   await page.waitForTimeout(900);
-  updates.push(await captureFrame(page, frame, "03-add-new-source.png", frame.locator("a").filter({ hasText: /Add a new source/i }).first()));
+  await markSourcesCaptureTargets(frame);
+  updates.push(await captureElement(
+    page,
+    frame,
+    "03-add-new-source.png",
+    captureTarget(frame, "sources-action-panel"),
+    captureTarget(frame, "sources-action-panel").locator("a, button").filter({ hasText: /Add a new source/i }).first(),
+    { element: "sources-action-panel", target: "add-source-button" },
+  ));
 
   await gotoSourceEdit(page, frame);
   await frame.getByRole("button", { name: /^Details$/ }).click().catch(() => {});
   await page.waitForTimeout(600);
   await resetSettingsBodyShift(frame);
-  updates.push(await captureFrame(page, frame, "04-paste-feed-url.png", frame.getByPlaceholder("https://"), { centered: true, focusSettings: true, fixedX: 160, fixedY: 32 }));
-  updates.push(await captureValidationStep(page, frame));
+  await markSourceEditCaptureTargets(frame);
+  updates.push(await captureElement(
+    page,
+    frame,
+    "04-paste-feed-url.png",
+    captureTarget(frame, "details-section"),
+    captureTarget(frame, "source-link-input"),
+    { element: "details-section", target: "source-link-input" },
+  ));
+  await markSourceEditCaptureTargets(frame);
+  updates.push(await captureElement(
+    page,
+    frame,
+    "05-validate-feed.png",
+    captureTarget(frame, "details-section"),
+    captureTarget(frame, "validate-icon"),
+    { element: "details-section", target: "validate-icon" },
+  ));
 
   const curateCheckbox = frame.locator("input[type='checkbox']").first();
   await curateCheckbox.uncheck().catch(() => {});
   await page.waitForTimeout(300);
   await resetSettingsBodyShift(frame);
-  updates.push(await captureFrame(page, frame, "06-select-feed-to-post.png", curateCheckbox, { centered: true, focusSettings: true, fixedX: 160, fixedY: 32 }));
+  await markSourceEditCaptureTargets(frame);
+  updates.push(await captureElement(
+    page,
+    frame,
+    "06-select-feed-to-post.png",
+    captureTarget(frame, "details-section"),
+    captureTarget(frame, "curate-checkbox"),
+    { element: "details-section", target: "curate-checkbox" },
+  ));
 
   await curateCheckbox.check().catch(() => {});
   await page.waitForTimeout(500);
-  const postTypeButton = frame.getByText(/^Post$/).first().locator("xpath=ancestor::button[1]");
-  updates.push(await captureFrame(page, frame, "07-choose-post-rules.png", postTypeButton, { centered: true, focusSettings: true, fixedX: 160, fixedY: 32 }));
+  await markSourceEditCaptureTargets(frame);
+  updates.push(await captureElement(
+    page,
+    frame,
+    "07-choose-post-rules.png",
+    captureTarget(frame, "post-rules-section"),
+    captureTarget(frame, "post-type-button"),
+    { element: "post-rules-section", target: "post-type-button" },
+  ));
 
   await frame.getByRole("button", { name: /^Advanced$/ }).click();
   await page.waitForTimeout(800);

@@ -3,107 +3,122 @@
   "updates": [
     {
       "filename": "03-add-new-source.png",
-      "clip": {
-        "x": 160,
-        "y": 32,
-        "width": 1020,
-        "height": 638
+      "mode": "element",
+      "element": "sources-action-panel",
+      "target": "add-source-button",
+      "captureBox": {
+        "x": 192,
+        "y": 124,
+        "width": 360,
+        "height": 225
       },
       "targetBox": {
-        "x": 192,
-        "y": 126,
+        "x": 225,
+        "y": 218.5,
         "width": 161.890625,
         "height": 36
       },
       "hotspot": {
-        "x": 3.1,
-        "y": 14.7,
-        "w": 15.9,
-        "h": 5.6
+        "x": 9.2,
+        "y": 42,
+        "w": 45,
+        "h": 16
       }
     },
     {
       "filename": "04-paste-feed-url.png",
-      "clip": {
+      "mode": "element",
+      "element": "details-section",
+      "target": "source-link-input",
+      "captureBox": {
         "x": 160,
-        "y": 32,
-        "width": 1020,
-        "height": 638
+        "y": 191,
+        "width": 506,
+        "height": 316
       },
       "targetBox": {
-        "x": 209,
+        "x": 192,
         "y": 247,
-        "width": 921,
+        "width": 442,
         "height": 40
       },
       "hotspot": {
-        "x": 4.8,
-        "y": 33.7,
-        "w": 90.3,
-        "h": 6.3
+        "x": 6.3,
+        "y": 17.7,
+        "w": 87.4,
+        "h": 12.7
       }
     },
     {
       "filename": "05-validate-feed.png",
-      "clip": {
+      "mode": "element",
+      "element": "details-section",
+      "target": "validate-icon",
+      "captureBox": {
         "x": 160,
-        "y": 32,
-        "width": 1020,
-        "height": 638
+        "y": 191,
+        "width": 506,
+        "height": 316
       },
       "targetBox": {
-        "x": 1094,
+        "x": 604,
         "y": 255,
         "width": 24,
         "height": 24
       },
       "hotspot": {
-        "x": 91.6,
-        "y": 35,
-        "w": 2.4,
-        "h": 3.8
+        "x": 87.7,
+        "y": 20.3,
+        "w": 4.7,
+        "h": 7.6
       }
     },
     {
       "filename": "06-select-feed-to-post.png",
-      "clip": {
+      "mode": "element",
+      "element": "details-section",
+      "target": "curate-checkbox",
+      "captureBox": {
         "x": 160,
-        "y": 32,
-        "width": 1020,
-        "height": 638
+        "y": 191,
+        "width": 506,
+        "height": 316
       },
       "targetBox": {
-        "x": 1110,
-        "y": 439,
+        "x": 614,
+        "y": 455,
         "width": 20,
         "height": 20
       },
       "hotspot": {
-        "x": 93.1,
-        "y": 63.8,
-        "w": 2,
-        "h": 3.1
+        "x": 89.7,
+        "y": 83.5,
+        "w": 4,
+        "h": 6.3
       }
     },
     {
       "filename": "07-choose-post-rules.png",
-      "clip": {
+      "mode": "element",
+      "element": "post-rules-section",
+      "target": "post-type-button",
+      "captureBox": {
         "x": 160,
-        "y": 32,
-        "width": 1020,
-        "height": 638
+        "y": 523,
+        "width": 530,
+        "height": 331.5625
       },
       "targetBox": {
-        "x": 209,
-        "y": 565.78125,
-        "width": 921,
+        "x": 192,
+        "y": 581.78125,
+        "width": 466,
         "height": 40
       },
       "hotspot": {
-        "x": 4.8,
-        "y": 83.7,
-        "w": 90.3,
-        "h": 6.3
+        "x": 6,
+        "y": 17.7,
+        "w": 87.9,
+        "h": 12.1
       }
     },
     {
