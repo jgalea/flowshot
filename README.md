@@ -177,6 +177,14 @@ Programmatic control:
 
 Optional attributes: `data-autoplay`, `data-interval="3000"`, `data-accent="#16a34a"`.
 
+Deep-linking is available without changing old embeds. In iframe mode, add `step=<id-or-index>` or `chapter=<chapterId>` to open at a specific point:
+
+```html
+<iframe src="/flowshot/player.html?demo=/demos/add-feed/demo.json&step=add-feed"></iframe>
+```
+
+Script embeds leave the host page hash alone by default. Opt in with `data-deeplink` or `{ deepLink: "flowshot" }`; the player then reads and writes prefixed hashes such as `#flowshot-step-add-feed`, so it does not hijack ordinary page anchors.
+
 ## Theme presets and blog embeds
 
 Use `demo.theme.preset` or `data-preset` for brand-ready embeds:

@@ -17,7 +17,9 @@
       fit: params.get("fit") !== "0" && params.get("fit") !== "false",
       autoplay: params.has("autoplay"),
       preset: params.get("preset") || undefined,
-      accent: params.get("accent") || undefined
+      accent: params.get("accent") || undefined,
+      initialStep: params.get("step") || undefined,
+      initialChapter: params.get("chapter") || undefined
     });
   } else {
     document.getElementById("app").textContent = "flowshot: add ?demo=<url to demo.json>";

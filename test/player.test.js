@@ -223,10 +223,57 @@ test("player includes UTM/referrer attribution and optional dataLayer events", a
   assert.equal(env.window.dataLayer[0].flowshot.payload.attribution.utm_source, "google");
 });
 
+test("player can start from a deep-linked step id and reports metadata", async () => {
+  const env = await loadPlayer();
+  const events = [];
+  const player = new env.Flowshot(env.container, {
+    steps: [
+      { id: "intro", image: "shots/01.png" },
+      { id: "setup", image: "shots/02.png" }
+    ]
+  }, {
+    initialStep: "setup",
+    onEvent: (type, payload) => events.push({ type, payload })
+  });
+  assert.equal(player.index, 1);
+  assert.equal(events[0].payload.deepLink.type, "step");
+  assert.equal(events[0].payload.deepLink.id, "setup");
+  assert.equal(events[0].payload.deepLink.index, 1);
+  assert.equal(events.find((event) => event.type === "step_view").payload.id, "setup");
+});
+
+test("player script deep links are opt-in and never hijack host hashes by default", async () => {
+  const env = await loadPlayer({ hash: "#flowshot-step-setup" });
+  const player = new env.Flowshot(env.container, {
+    steps: [
+      { id: "intro", image: "shots/01.png" },
+      { id: "setup", image: "shots/02.png" }
+    ]
+  });
+  assert.equal(player.index, 0);
+  assert.equal(env.window.location.hash, "#flowshot-step-setup");
+});
+
+test("player opt-in deep links read and write prefixed hashes", async () => {
+  const env = await loadPlayer({ hash: "#flowshot-step-setup" });
+  const player = new env.Flowshot(env.container, {
+    steps: [
+      { id: "intro", image: "shots/01.png" },
+      { id: "setup", image: "shots/02.png" }
+    ]
+  }, {
+    deepLink: "flowshot"
+  });
+  assert.equal(player.index, 1);
+  assert.equal(env.window.location.hash, "#flowshot-step-setup");
+  player.goTo(0);
+  assert.equal(env.window.location.hash, "#flowshot-step-intro");
+});
+
 async function loadPlayer(options = {}) {
   const document = new FakeDocument();
   document.referrer = options.referrer || "";
-  const window = new FakeWindow(document, options.search || "");
+  const window = new FakeWindow(document, options.search || "", options.hash || "");
   const context = {
     console,
     document,
@@ -277,10 +324,15 @@ function findAll(node, predicate, found = []) {
 }
 
 class FakeWindow {
-  constructor(document, search) {
+  constructor(document, search, hash) {
     this.document = document;
     this.listeners = {};
-    this.location = { search };
+    this.location = { search, hash };
+    this.history = {
+      replaceState: (_state, _title, url) => {
+        if (String(url).startsWith("#")) this.location.hash = String(url);
+      }
+    };
   }
   addEventListener(type, fn) {
     (this.listeners[type] ||= []).push(fn);

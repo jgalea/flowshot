@@ -284,6 +284,9 @@
     this.baseUrl = "";
     this._preloaded = {};
     this.stepIds = [];
+    this._deepLinkEnabled = false;
+    this._deepLinkStart = null;
+    this._suppressDeepLinkUpdate = false;
     this._analytics = { disabled: false, beacon: "", dataLayer: false, attribution: {}, furthestIndex: 0, complete: false, lastChapter: "", dropped: false };
     injectCSS(container.ownerDocument || document);
 
@@ -308,10 +311,12 @@
     var errors = validateDemoDocument(this.demo);
     if (errors.length) { this._showFallback("Invalid demo: " + errors.join("; ")); return; }
     this.stepIds = normalizeStepIds(this.steps);
+    this._setupDeepLink();
     this._setupAnalytics();
     this._build();
-    this._emitEvent("ready", {});
-    this.goTo(0);
+    var startIndex = this._initialIndex();
+    this._emitEvent("ready", this._deepLinkStart ? { deepLink: this._deepLinkStart } : {});
+    this.goTo(startIndex);
     if (this.opts.autoplay || this.demo.autoplay) this._startAutoplay();
   };
 
@@ -475,6 +480,7 @@
     this._updateChapters();
     this._announceStep();
     this._trackStepView(i, step);
+    this._updateDeepLink();
     this._preloadStep(i + 1);
 
     if (typeof this.opts.onStep === "function") this.opts.onStep(i, step);
@@ -722,7 +728,8 @@
   };
 
   Flowshot.prototype._resolveGoTo = function (target) {
-    if (typeof target === "number") return this.goTo(target);
+    var index = this._targetIndex(target);
+    if (index != null) return this.goTo(index);
     if (target === "next") return this._linearNext();
     if (target === "prev") return this.prev();
     if (target === "restart") return this.goTo(0);
@@ -731,13 +738,67 @@
       window.open(target, "_blank", "noopener");
       return;
     }
-    if (target.charAt(0) === "#") {
-      var id = target.slice(1);
-      var chapters = this.demo && Array.isArray(this.demo.chapters) ? this.demo.chapters : [];
-      for (var i = 0; i < chapters.length; i++) {
-        if (chapters[i].id === id) return this.goTo(chapters[i].start);
-      }
+  };
+
+  Flowshot.prototype._targetIndex = function (target) {
+    if (typeof target === "number" && target >= 0 && target < this.steps.length) return target;
+    if (typeof target !== "string") return null;
+    if (/^\d+$/.test(target)) {
+      var n = Number(target);
+      return n >= 0 && n < this.steps.length ? n : null;
     }
+    if (target.charAt(0) === "#") return this._chapterIndex(target.slice(1));
+    for (var i = 0; i < this.stepIds.length; i++) {
+      if (this.stepIds[i] === target) return i;
+    }
+    return null;
+  };
+
+  Flowshot.prototype._chapterIndex = function (id) {
+    var chapters = this.demo && Array.isArray(this.demo.chapters) ? this.demo.chapters : [];
+    for (var i = 0; i < chapters.length; i++) {
+      if (chapters[i] && chapters[i].id === id) return chapters[i].start;
+    }
+    return null;
+  };
+
+  Flowshot.prototype._initialIndex = function () {
+    var target = null;
+    if (this.opts.initialChapter) {
+      target = this._chapterIndex(this.opts.initialChapter);
+      if (target != null) this._deepLinkStart = { type: "chapter", id: this.opts.initialChapter, index: target };
+    }
+    if (target == null && this.opts.initialStep != null) {
+      target = this._targetIndex(this.opts.initialStep);
+      if (target != null) this._deepLinkStart = { type: "step", id: this.stepIds[target], index: target };
+    }
+    if (target == null && this._deepLinkEnabled) {
+      var parsed = this._parseDeepLinkHash();
+      if (parsed.type === "chapter") target = this._chapterIndex(parsed.id);
+      else if (parsed.type === "step") target = this._targetIndex(parsed.id);
+      if (target != null) this._deepLinkStart = { type: parsed.type, id: parsed.id, index: target };
+    }
+    return target == null ? 0 : target;
+  };
+
+  Flowshot.prototype._setupDeepLink = function () {
+    this._deepLinkEnabled = this.opts.deepLink === "flowshot" || this.opts.deepLink === true;
+  };
+
+  Flowshot.prototype._parseDeepLinkHash = function () {
+    var hash = window.location && window.location.hash ? window.location.hash : "";
+    var match = hash.match(/^#flowshot-(step|chapter)-(.+)$/);
+    if (!match) return {};
+    return { type: match[1], id: decodeURIComponent(match[2]) };
+  };
+
+  Flowshot.prototype._updateDeepLink = function () {
+    if (!this._deepLinkEnabled || this._suppressDeepLinkUpdate) return;
+    var id = this.stepIds[this.index] || ("step-" + (this.index + 1));
+    var hash = "#flowshot-step-" + encodeURIComponent(id);
+    if (window.location && window.location.hash === hash) return;
+    if (window.history && window.history.replaceState) window.history.replaceState(null, "", hash);
+    else if (window.location) window.location.hash = hash;
   };
 
   Flowshot.prototype._stepControlLabel = function (index) {
@@ -1047,7 +1108,8 @@
         preset: node.getAttribute("data-preset") || undefined,
         analytics: parseAnalyticsAttr(node.getAttribute("data-analytics")),
         analyticsUrl: node.getAttribute("data-analytics-url") || undefined,
-        dataLayer: parseDataLayerAttr(node.getAttribute("data-datalayer"))
+        dataLayer: parseDataLayerAttr(node.getAttribute("data-datalayer")),
+        deepLink: node.hasAttribute("data-deeplink") ? "flowshot" : undefined
       };
       new Flowshot(node, node.getAttribute("data-flowshot"), opts);
     }
