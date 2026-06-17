@@ -302,6 +302,16 @@
     } catch (e) { return src; }
   }
 
+  function isSafeUrl(url) {
+    if (typeof url !== "string") return false;
+    try {
+      var parsed = new URL(url, document.baseURI);
+      return /^(https?:|mailto:)$/i.test(parsed.protocol);
+    } catch (e) {
+      return false;
+    }
+  }
+
   function Flowshot(container, source, opts) {
     if (typeof container === "string") container = document.querySelector(container);
     if (!container) throw new Error("flowshot: container not found");
@@ -860,7 +870,7 @@
     if (target === "prev") return this.prev();
     if (target === "restart") return this.goTo(0);
     if (typeof target !== "string") return;
-    if (/^https?:\/\//i.test(target)) {
+    if (isSafeUrl(target)) {
       window.open(target, "_blank", "noopener");
       return;
     }
@@ -1099,12 +1109,15 @@
     cap.style.display = "block";
     if (step.caption) cap.appendChild(document.createTextNode(step.caption));
     if (step.cta && step.cta.url) {
-      var a = el("a", "fs-cta", { href: step.cta.url, target: "_blank", rel: "noopener noreferrer" });
+      var safe = isSafeUrl(step.cta.url);
+      var a = safe ? el("a", "fs-cta", { href: step.cta.url, target: "_blank", rel: "noopener noreferrer" }) : el("span", "fs-cta");
       a.textContent = step.cta.text || "Learn more";
-      var self = this;
-      a.addEventListener("click", function () {
-        self._emitEvent("cta_click", { url: step.cta.url });
-      });
+      if (safe) {
+        var self = this;
+        a.addEventListener("click", function () {
+          self._emitEvent("cta_click", { url: step.cta.url });
+        });
+      }
       cap.appendChild(document.createElement("br"));
       cap.appendChild(a);
     }

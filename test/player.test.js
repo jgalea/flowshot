@@ -113,6 +113,23 @@ test("player analytics uses explicit stable step id", async () => {
   assert.equal(events.find((event) => event.type === "step_view").payload.id, "feed-source");
 });
 
+test("player allowlists cta url schemes before rendering anchors", async () => {
+  const env = await loadPlayer();
+  const player = new env.Flowshot(env.container, {
+    steps: [
+      { image: "shots/01.png", caption: "Unsafe CTA", cta: { text: "Do not run", url: "javascript:alert(1)" } },
+      { image: "shots/02.png", caption: "Safe CTA", cta: { text: "Open", url: "https://example.com" } }
+    ]
+  });
+  assert.equal(findTag(player.dom.caption, "a"), null);
+  assert.equal(findClass(player.dom.caption, "fs-cta").getAttribute("href"), null);
+
+  player.goTo(1);
+  const safe = findTag(player.dom.caption, "a");
+  assert.ok(safe);
+  assert.equal(safe.getAttribute("href"), "https://example.com");
+});
+
 test("player form step validates and emits lead_submit field names only", async () => {
   const env = await loadPlayer();
   const events = [];
