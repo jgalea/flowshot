@@ -44,8 +44,10 @@
       "id": "outcome-hook",
       "type": "card",
       "title": "Your WordPress site, publishing on autopilot",
-      "subtitle": "This site pulls in, rewrites, and publishes industry content on autopilot. Here's how, in about 2 minutes.",
+      "subtitle": "You import, summarize, and publish fresh industry coverage from one WordPress workflow.",
       "background": "shots/01-outcome.png",
+      "logo": "shots/Aggregator-Logo-teal.svg",
+      "logoAlt": "WP RSS Aggregator",
       "blur": "light",
       "buttons": [
         {
@@ -89,28 +91,28 @@
     {
       "id": "add-new-source",
       "image": "shots/03-add-new-source.png",
-      "caption": "Click Add New to create your first feed source. Your site starts collecting publisher content from one URL.",
+      "caption": "Click Add a new source. You start a live feed workflow from the Sources dashboard.",
       "focus": "zoom",
-      "zoomLevel": 1.8,
+      "zoomLevel": 1.2,
       "hotspot": {
-        "x": 80.5,
-        "y": 14,
-        "w": 11,
-        "h": 6.5
+        "x": 3.1,
+        "y": 14.7,
+        "w": 15.9,
+        "h": 5.6
       },
       "chapter": "sources"
     },
     {
       "id": "paste-feed-url",
       "image": "shots/04-paste-feed-url.png",
-      "caption": "Paste the RSS feed URL. You connect a trusted publisher without writing code or touching imports.",
+      "caption": "Paste a trusted RSS feed. You can preview fresh source items before saving.",
       "focus": "zoom",
-      "zoomLevel": 1.9,
+      "zoomLevel": 1.15,
       "hotspot": {
-        "x": 30,
-        "y": 29.5,
-        "w": 43,
-        "h": 7
+        "x": 68.8,
+        "y": 33.7,
+        "w": 27.9,
+        "h": 6.3
       },
       "cta": {
         "text": "Get the plugin",
@@ -121,42 +123,42 @@
     {
       "id": "validate-feed",
       "image": "shots/05-validate-feed.png",
-      "caption": "Click Validate Feed to confirm WP RSS Aggregator can read the source before you publish it.",
+      "caption": "Click Update after the feed preview confirms the source is readable.",
       "focus": "zoom",
-      "zoomLevel": 1.9,
+      "zoomLevel": 1.2,
       "hotspot": {
-        "x": 75,
-        "y": 30,
-        "w": 13,
-        "h": 6.5
+        "x": 83.3,
+        "y": 2.4,
+        "w": 9.6,
+        "h": 5.6
       },
       "chapter": "sources"
     },
     {
       "id": "select-feed-to-post",
       "image": "shots/06-select-feed-to-post.png",
-      "caption": "Select Feed to Post so new items become WordPress posts automatically, not just imported feed items.",
+      "caption": "Enable Curate posts. You keep imported articles in your review flow before they reach readers.",
       "focus": "zoom",
-      "zoomLevel": 1.8,
+      "zoomLevel": 1.15,
       "hotspot": {
-        "x": 25,
-        "y": 41,
-        "w": 18,
-        "h": 8
+        "x": 94.8,
+        "y": 66.3,
+        "w": 2,
+        "h": 3.1
       },
       "chapter": "automation"
     },
     {
       "id": "choose-post-rules",
       "image": "shots/07-choose-post-rules.png",
-      "caption": "Choose the post status and category. You control exactly how imported content enters your editorial workflow.",
+      "caption": "Keep posts as drafts, then Update. You control how imported content enters WordPress.",
       "focus": "zoom",
-      "zoomLevel": 1.75,
+      "zoomLevel": 1.2,
       "hotspot": {
-        "x": 67,
-        "y": 69,
-        "w": 15,
-        "h": 7
+        "x": 83.3,
+        "y": 2.4,
+        "w": 9.6,
+        "h": 5.6
       },
       "cta": {
         "text": "See pricing",
@@ -167,59 +169,76 @@
     {
       "id": "open-ai-settings",
       "image": "shots/08-open-ai-settings.png",
-      "caption": "Open AI Settings to rewrite titles, summarize articles, or clean imported excerpts before they reach readers.",
+      "caption": "Open AI Summaries from Advanced. You can enrich imported articles without leaving the source workflow.",
       "focus": "zoom",
-      "zoomLevel": 1.8,
+      "zoomLevel": 1.15,
       "hotspot": {
-        "x": 25,
-        "y": 50,
-        "w": 15,
-        "h": 7.5
+        "x": 68.8,
+        "y": 118,
+        "w": 13.2,
+        "h": -18.400000000000006
       },
       "chapter": "ai"
     },
     {
       "id": "enable-ai-summaries",
       "image": "shots/09-enable-ai-summaries.png",
-      "caption": "Enable summaries so each imported item gets a concise intro. You keep feeds useful instead of overwhelming.",
+      "caption": "Enable summaries. Your imported drafts receive concise AI context before the original article text.",
       "focus": "zoom",
-      "zoomLevel": 1.9,
+      "zoomLevel": 1.05,
       "hotspot": {
-        "x": 65,
-        "y": 35,
-        "w": 10,
-        "h": 6
+        "x": 47.9,
+        "y": 30.4,
+        "w": 3.2,
+        "h": 5.2
       },
       "chapter": "ai"
     },
     {
       "id": "add-display-block",
       "image": "shots/10-add-display-block.png",
-      "caption": "Add the Aggregator display block. You place curated feed content where visitors already read.",
+      "caption": "Add the RSS Aggregator Display block. You place curated feeds inside a normal WordPress page.",
       "focus": "zoom",
-      "zoomLevel": 1.85,
+      "zoomLevel": 1.15,
       "hotspot": {
-        "x": 57,
-        "y": 38,
-        "w": 25,
-        "h": 8
+        "x": 1.4,
+        "y": 27.2,
+        "w": 9,
+        "h": 16.4
       },
       "chapter": "display"
     },
     {
       "id": "preview-live-display",
       "image": "shots/11-preview-live-display.png",
-      "caption": "Preview the display. Your site now imports, improves, publishes, and showcases fresh content from one workflow.",
+      "caption": "Preview the imported draft. Your site now shows real AI TL;DRs and summaries from the feed.",
       "focus": "zoom",
       "zoomLevel": 1.35,
       "focusPoint": {
-        "x": 52,
-        "y": 54
+        "x": 34,
+        "y": 50
       },
-      "cta": {
-        "text": "Get WP RSS Aggregator",
-        "url": "https://www.wprssaggregator.com/pricing/"
-      },
+      "chapter": "display"
+    },
+    {
+      "id": "outro-cta",
+      "type": "card",
+      "title": "Turn trusted feeds into useful WordPress content",
+      "subtitle": "WP RSS Aggregator brings source setup, AI summaries, review, and display into one editorial workflow.",
+      "background": "shots/12-cta.png",
+      "logo": "shots/Aggregator-Logo-teal.svg",
+      "logoAlt": "WP RSS Aggregator",
+      "blur": "light",
+      "buttons": [
+        {
+          "text": "Get WP RSS Aggregator",
+          "goTo": "https://www.wprssaggregator.com/pricing/"
+        },
+        {
+          "text": "Replay demo",
+          "goTo": "restart"
+        }
+      ],
       "chapter": "display"
     }
   ]

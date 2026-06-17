@@ -153,6 +153,8 @@ function validateCardStep(step, at, errors, doc) {
   if (typeof step.title !== "string" || !step.title) errors.push(`${at}.title is required for card steps`);
   if (step.subtitle != null && typeof step.subtitle !== "string") errors.push(`${at}.subtitle must be a string`);
   if (step.background != null && (typeof step.background !== "string" || !step.background)) errors.push(`${at}.background must be a non-empty string`);
+  if (step.logo != null && (typeof step.logo !== "string" || !step.logo)) errors.push(`${at}.logo must be a non-empty string`);
+  if (step.logoAlt != null && typeof step.logoAlt !== "string") errors.push(`${at}.logoAlt must be a string`);
   if (step.blur != null && !BLURS.includes(step.blur)) errors.push(`${at}.blur must be one of: ${BLURS.join(", ")}`);
   if (step.buttons != null) {
     if (!Array.isArray(step.buttons)) {

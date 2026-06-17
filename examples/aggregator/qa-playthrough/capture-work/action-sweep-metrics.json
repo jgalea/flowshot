@@ -1,0 +1,155 @@
+{
+  "dpr": 3,
+  "updates": [
+    {
+      "filename": "03-add-new-source.png",
+      "clip": {
+        "x": 160,
+        "y": 32,
+        "width": 1020,
+        "height": 638
+      },
+      "targetBox": {
+        "x": 192,
+        "y": 126,
+        "width": 161.890625,
+        "height": 36
+      },
+      "hotspot": {
+        "x": 3.1,
+        "y": 14.7,
+        "w": 15.9,
+        "h": 5.6
+      }
+    },
+    {
+      "filename": "04-paste-feed-url.png",
+      "clip": {
+        "x": 160,
+        "y": 32,
+        "width": 1020,
+        "height": 638
+      },
+      "targetBox": {
+        "x": 862,
+        "y": 247,
+        "width": 285,
+        "height": 40
+      },
+      "hotspot": {
+        "x": 68.8,
+        "y": 33.7,
+        "w": 27.9,
+        "h": 6.3
+      }
+    },
+    {
+      "filename": "05-validate-feed.png",
+      "clip": {
+        "x": 160,
+        "y": 32,
+        "width": 1020,
+        "height": 638
+      },
+      "targetBox": {
+        "x": 1009.71875,
+        "y": 47.5,
+        "width": 98.28125,
+        "height": 36
+      },
+      "hotspot": {
+        "x": 83.3,
+        "y": 2.4,
+        "w": 9.6,
+        "h": 5.6
+      }
+    },
+    {
+      "filename": "06-select-feed-to-post.png",
+      "clip": {
+        "x": 160,
+        "y": 32,
+        "width": 1020,
+        "height": 638
+      },
+      "targetBox": {
+        "x": 1127,
+        "y": 455,
+        "width": 20,
+        "height": 20
+      },
+      "hotspot": {
+        "x": 94.8,
+        "y": 66.3,
+        "w": 2,
+        "h": 3.1
+      }
+    },
+    {
+      "filename": "07-choose-post-rules.png",
+      "clip": {
+        "x": 160,
+        "y": 32,
+        "width": 1020,
+        "height": 638
+      },
+      "targetBox": {
+        "x": 1009.71875,
+        "y": 47.5,
+        "width": 98.28125,
+        "height": 36
+      },
+      "hotspot": {
+        "x": 83.3,
+        "y": 2.4,
+        "w": 9.6,
+        "h": 5.6
+      }
+    },
+    {
+      "filename": "08-open-ai-settings.png",
+      "clip": {
+        "x": 160,
+        "y": 32,
+        "width": 1020,
+        "height": 638
+      },
+      "targetBox": {
+        "x": 862,
+        "y": 785,
+        "width": 134.5,
+        "height": 104
+      },
+      "hotspot": {
+        "x": 68.8,
+        "y": 118,
+        "w": 13.2,
+        "h": -18.400000000000006
+      }
+    },
+    {
+      "filename": "10-add-display-block.png",
+      "clip": {
+        "x": 0,
+        "y": 0,
+        "width": 1180,
+        "height": 738
+      },
+      "targetBox": {
+        "x": 16,
+        "y": 201,
+        "width": 105.984375,
+        "height": 121
+      },
+      "hotspot": {
+        "x": 1.4,
+        "y": 27.2,
+        "w": 9,
+        "h": 16.4
+      }
+    },
+    {
+      "filename": "12-cta.png"
+    }
+  ]
+}
