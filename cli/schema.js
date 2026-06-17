@@ -7,6 +7,18 @@ const STEP_TYPES = ["shot", "card", "video", "form"];
 const BLURS = ["none", "light", "medium", "heavy"];
 const FOCUS_STYLES = ["hotspot", "cursor", "zoom", "spotlight"];
 
+export function isDemoDocument(doc) {
+  if (!doc || typeof doc !== "object" || !Array.isArray(doc.steps)) return false;
+  if (doc.generator === "flowshot" || doc.size != null || doc.theme != null || doc.analytics != null || doc.chapters != null) return true;
+  return doc.steps.some((step) => {
+    if (!step || typeof step !== "object") return false;
+    if (typeof step.image === "string" || step.hotspot != null) return true;
+    if (step.type === "video" || step.type === "form") return true;
+    if (step.type === "card") return !ACTION_KEYS.some((key) => step[key] != null);
+    return false;
+  });
+}
+
 export function validateFlow(flow) {
   const errors = [];
   if (!flow || typeof flow !== "object") return ["flow must be an object"];

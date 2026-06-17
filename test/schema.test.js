@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { validateFlow, validateDemo } from "../cli/schema.js";
+import { validateFlow, validateDemo, isDemoDocument } from "../cli/schema.js";
 
 test("a minimal valid flow passes", () => {
   const flow = { baseUrl: "examples/sample-app", steps: [{ goto: "index.html", click: "#go", caption: "Go" }] };
@@ -40,6 +40,15 @@ test("flow fill must have selector and text", () => {
 test("a valid demo passes", () => {
   const demo = { size: { width: 1280, height: 800 }, steps: [{ image: "shots/01.png", hotspot: { x: 10, y: 10, w: 5, h: 5 } }] };
   assert.deepEqual(validateDemo(demo), []);
+});
+
+test("demo detection recognizes structured non-image demos", () => {
+  assert.equal(isDemoDocument({ steps: [{ type: "card", title: "Welcome" }] }), true);
+  assert.equal(isDemoDocument({ steps: [{ type: "video", video: { src: "media/demo.webm" } }] }), true);
+  assert.equal(isDemoDocument({
+    steps: [{ type: "form", title: "Lead", fields: [{ name: "email", label: "Email", type: "email" }] }]
+  }), true);
+  assert.equal(isDemoDocument({ steps: [{ goto: "index.html", click: "#go", caption: "Go" }] }), false);
 });
 
 test("a structured demo with card, chapters, and branching goTo passes", () => {

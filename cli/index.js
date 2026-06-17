@@ -7,7 +7,7 @@ import { createServer } from "node:http";
 import { join, dirname, basename, resolve, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
-import { validateFlow, validateDemo } from "./schema.js";
+import { validateFlow, validateDemo, isDemoDocument } from "./schema.js";
 
 const PKG_PLAYER = join(dirname(fileURLToPath(import.meta.url)), "..", "player");
 
@@ -77,11 +77,7 @@ async function cmdValidate(argv) {
   const file = argv[0];
   if (!file) { process.stderr.write("validate: missing <file.json>\n"); process.exitCode = 1; return; }
   const doc = JSON.parse(await readFile(file, "utf8"));
-  const isDemo = Array.isArray(doc.steps) && (
-    doc.generator === "flowshot" ||
-    doc.size != null ||
-    doc.steps.some((s) => typeof s.image === "string")
-  );
+  const isDemo = isDemoDocument(doc);
   const errors = isDemo ? validateDemo(doc) : validateFlow(doc);
   const kind = isDemo ? "demo" : "flow";
   if (errors.length) {
