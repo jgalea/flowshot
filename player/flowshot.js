@@ -20,6 +20,7 @@
     ".fs-hotspot{position:absolute;border:2px solid var(--fs-accent);border-radius:8px;",
     "background:rgba(37,99,235,.10);cursor:pointer;padding:0;margin:0;outline:none;",
     "box-shadow:0 0 0 4px rgba(37,99,235,.18);animation:fs-pulse 1.8s ease-out infinite}",
+    ".fs-hotspot:focus-visible,.fs-btn:focus-visible,.fs-dot:focus-visible,.fs-card-btn:focus-visible,.fs-cta:focus-visible,.fs-menu button:focus-visible{outline:3px solid var(--fs-accent-2);outline-offset:3px}",
     ".fs-hotspot:focus-visible{box-shadow:0 0 0 4px rgba(37,99,235,.45)}",
     "@keyframes fs-pulse{0%{box-shadow:0 0 0 0 rgba(37,99,235,.45)}",
     "70%{box-shadow:0 0 0 12px rgba(37,99,235,0)}100%{box-shadow:0 0 0 0 rgba(37,99,235,0)}}",
@@ -69,6 +70,7 @@
     "font:inherit;font-size:14px;color:var(--fs-text);background:var(--fs-surface)}",
     ".fs-field input[aria-invalid='true']{border-color:#dc2626;box-shadow:0 0 0 2px rgba(220,38,38,.12)}",
     ".fs-form-status{min-height:18px;font-size:13px;color:var(--fs-card-text);text-align:center}",
+    ".fs-sr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}",
     ".fs-img.is-blur-light{filter:blur(3px);transform:scale(1.02)}",
     ".fs-img.is-blur-medium{filter:blur(7px);transform:scale(1.04)}",
     ".fs-img.is-blur-heavy{filter:blur(12px);transform:scale(1.07)}",
@@ -159,6 +161,12 @@
 
   function isInteractiveTarget(target) {
     return target && target.closest && target.closest("button,a,input,select,textarea");
+  }
+
+  function trimText(text, fallback) {
+    text = String(text || "").replace(/\s+/g, " ").trim();
+    if (!text) return fallback || "";
+    return text.length > 72 ? text.slice(0, 69) + "..." : text;
   }
 
   function prefersReducedMotion() {
@@ -339,6 +347,7 @@
     var caption = el("div", "fs-caption");
     caption.style.display = "none";
     var bar = el("div", "fs-bar");
+    var live = el("div", "fs-sr", { "aria-live": "polite", "aria-atomic": "true" });
     stage.appendChild(img);
     stage.appendChild(video);
     stage.appendChild(card);
@@ -371,13 +380,14 @@
     controls.appendChild(count);
 
     root.appendChild(stage);
+    root.appendChild(live);
     root.appendChild(controls);
     this.container.textContent = "";
     this.container.appendChild(root);
 
     this.dom = {
       root: root, stage: stage, img: img, video: video, card: card, hotspot: hotspot, caption: caption, bar: bar,
-      prev: prev, next: next, dots: dots, count: count, chapterBtn: chapterBtn, chapterMenu: chapterMenu
+      live: live, prev: prev, next: next, dots: dots, count: count, chapterBtn: chapterBtn, chapterMenu: chapterMenu
     };
 
     var self = this;
@@ -386,10 +396,11 @@
     prev.addEventListener("click", function () { self.prev(); });
     if (chapterBtn) {
       chapterBtn.addEventListener("click", function () { self._toggleChapterMenu(); });
+      chapterBtn.setAttribute("aria-haspopup", "menu");
       this._renderChapters();
     }
     root.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") self._closeChapterMenu();
+      if (e.key === "Escape") self._closeChapterMenu(true);
       if ((e.key === "Enter" || e.key === " ") && isInteractiveTarget(e.target)) return;
       if (e.key === "ArrowRight" || e.key === "Enter" || e.key === " ") { e.preventDefault(); self.next(); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); self.prev(); }
@@ -403,7 +414,7 @@
 
     for (var i = 0; i < this.steps.length; i++) {
       (function (idx) {
-        var dot = el("button", "fs-dot", { type: "button", "aria-label": "Go to step " + (idx + 1) });
+        var dot = el("button", "fs-dot", { type: "button", "aria-label": self._stepControlLabel(idx) });
         dot.addEventListener("click", function () { self.goTo(idx); });
         dots.appendChild(dot);
       })(i);
@@ -456,8 +467,13 @@
     dom.next.disabled = isChooserCard(step);
     dom.next.textContent = i === this.steps.length - 1 ? "Restart" : "Next";
     var dotEls = dom.dots.children;
-    for (var k = 0; k < dotEls.length; k++) dotEls[k].classList.toggle("is-on", k === i);
+    for (var k = 0; k < dotEls.length; k++) {
+      dotEls[k].classList.toggle("is-on", k === i);
+      if (k === i) dotEls[k].setAttribute("aria-current", "step");
+      else dotEls[k].removeAttribute("aria-current");
+    }
     this._updateChapters();
+    this._announceStep();
     this._trackStepView(i, step);
     this._preloadStep(i + 1);
 
@@ -523,12 +539,13 @@
       subtitle.textContent = step.subtitle;
       inner.appendChild(subtitle);
     }
-    var form = el("form", "fs-form");
+    var form = el("form", "fs-form", { novalidate: "" });
+    form.noValidate = true;
     var fields = Array.isArray(step.fields) ? step.fields : [];
     for (var i = 0; i < fields.length; i++) this._appendFormField(form, fields[i]);
     var submit = el("button", "fs-card-btn", { type: "submit" });
     submit.textContent = (step.submit && step.submit.text) || "Submit";
-    var status = el("div", "fs-form-status", { role: "status", "aria-live": "polite" });
+    var status = el("div", "fs-form-status", { id: "fs-form-status-" + this.index, role: "status", "aria-live": "polite" });
     form.appendChild(submit);
     form.appendChild(status);
     var self = this;
@@ -548,6 +565,7 @@
     var input = el("input", "", { id: id, name: field.name, type: field.type || "text" });
     input.name = field.name;
     input.type = field.type || "text";
+    input.setAttribute("data-label", field.label || field.name);
     input.value = "";
     if (field.required) {
       input.required = true;
@@ -563,18 +581,35 @@
     var values = {};
     var names = [];
     var valid = true;
+    var labels = [];
+    var firstInvalid = null;
     for (var i = 0; i < inputs.length; i++) {
       var input = inputs[i];
       var name = input.name || input.getAttribute("name");
       var value = input.value || "";
       if (!name) continue;
       input.setAttribute("aria-invalid", "false");
-      if ((input.required || input.hasAttribute("required")) && !value.trim()) valid = this._markInvalid(input, status);
-      if ((input.type || input.getAttribute("type")) === "email" && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) valid = this._markInvalid(input, status);
+      input.removeAttribute("aria-describedby");
+      if ((input.required || input.hasAttribute("required")) && !value.trim()) {
+        valid = false;
+        firstInvalid = firstInvalid || input;
+        labels.push(input.getAttribute("data-label") || name);
+        this._markInvalid(input, status);
+      }
+      if ((input.type || input.getAttribute("type")) === "email" && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+        valid = false;
+        firstInvalid = firstInvalid || input;
+        labels.push(input.getAttribute("data-label") || name);
+        this._markInvalid(input, status);
+      }
       values[name] = value;
       names.push(name);
     }
-    if (!valid) return;
+    if (!valid) {
+      status.textContent = "Please complete: " + labels.join(", ") + ".";
+      if (firstInvalid && firstInvalid.focus) firstInvalid.focus();
+      return;
+    }
     var self = this;
     var action = step.submit && step.submit.action;
     var done = function () {
@@ -600,7 +635,7 @@
 
   Flowshot.prototype._markInvalid = function (input, status) {
     input.setAttribute("aria-invalid", "true");
-    status.textContent = "Please complete the highlighted fields.";
+    if (status && status.getAttribute && status.getAttribute("id")) input.setAttribute("aria-describedby", status.getAttribute("id"));
     return false;
   };
 
@@ -705,23 +740,47 @@
     }
   };
 
+  Flowshot.prototype._stepControlLabel = function (index) {
+    return "Go to step " + (index + 1) + ": " + trimText(stepLabel(this.steps[index], index), "Step " + (index + 1));
+  };
+
+  Flowshot.prototype._currentChapterTitle = function () {
+    var id = this._currentChapterId();
+    var chapters = this.demo && Array.isArray(this.demo.chapters) ? this.demo.chapters : [];
+    for (var i = 0; i < chapters.length; i++) {
+      if (chapters[i] && chapters[i].id === id) return chapters[i].title || chapters[i].id;
+    }
+    return "";
+  };
+
+  Flowshot.prototype._announceStep = function () {
+    if (!this.dom || !this.dom.live) return;
+    var step = this.steps[this.index];
+    var parts = ["Step " + (this.index + 1) + " of " + this.steps.length, trimText(stepLabel(step, this.index), "")];
+    var chapter = this._currentChapterTitle();
+    if (chapter) parts.push("Chapter " + chapter);
+    this.dom.live.textContent = parts.filter(Boolean).join(". ");
+  };
+
   Flowshot.prototype._renderChapters = function () {
     var self = this;
     var menu = this.dom.chapterMenu;
     if (!menu) return;
     menu.textContent = "";
+    menu.setAttribute("role", "menu");
     var chapters = this.demo.chapters || [];
     for (var i = 0; i < chapters.length; i++) {
       (function (chapter) {
-        var button = el("button", "", { type: "button" });
+        var button = el("button", "", { type: "button", role: "menuitem", tabindex: "-1" });
         button.textContent = chapter.title;
         button.addEventListener("click", function () {
-          self._closeChapterMenu();
+          self._closeChapterMenu(true);
           self.goTo(chapter.start);
         });
         menu.appendChild(button);
       })(chapters[i]);
     }
+    menu.addEventListener("keydown", function (e) { self._handleChapterMenuKey(e); });
   };
 
   Flowshot.prototype._toggleChapterMenu = function () {
@@ -729,15 +788,57 @@
     if (this.dom.chapterMenu.hasAttribute("hidden")) {
       this.dom.chapterMenu.removeAttribute("hidden");
       this.dom.chapterBtn.setAttribute("aria-expanded", "true");
+      this._focusChapterMenuItem();
     } else {
-      this._closeChapterMenu();
+      this._closeChapterMenu(true);
     }
   };
 
-  Flowshot.prototype._closeChapterMenu = function () {
+  Flowshot.prototype._closeChapterMenu = function (returnFocus) {
     if (!this.dom.chapterMenu) return;
     this.dom.chapterMenu.setAttribute("hidden", "");
     this.dom.chapterBtn.setAttribute("aria-expanded", "false");
+    if (returnFocus && this.dom.chapterBtn && this.dom.chapterBtn.focus) this.dom.chapterBtn.focus();
+  };
+
+  Flowshot.prototype._focusChapterMenuItem = function (offset) {
+    var menu = this.dom.chapterMenu;
+    if (!menu || !menu.children.length) return;
+    var active = this._currentChapterId();
+    var chapters = this.demo.chapters || [];
+    var index = 0;
+    for (var i = 0; i < chapters.length; i++) {
+      if (chapters[i] && chapters[i].id === active) { index = i; break; }
+    }
+    if (typeof offset === "number") index = Math.max(0, Math.min(menu.children.length - 1, offset));
+    if (menu.children[index] && menu.children[index].focus) menu.children[index].focus();
+  };
+
+  Flowshot.prototype._handleChapterMenuKey = function (e) {
+    var menu = this.dom.chapterMenu;
+    if (!menu) return;
+    var items = menu.children || [];
+    if (!items.length) return;
+    var current = 0;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i] === document.activeElement) { current = i; break; }
+    }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      this._closeChapterMenu(true);
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      this._focusChapterMenuItem((current + 1) % items.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      this._focusChapterMenuItem((current - 1 + items.length) % items.length);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      this._focusChapterMenuItem(0);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      this._focusChapterMenuItem(items.length - 1);
+    }
   };
 
   Flowshot.prototype._currentChapterId = function () {

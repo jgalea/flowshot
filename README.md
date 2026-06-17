@@ -145,6 +145,10 @@ Form steps capture leads without coupling flowshot to a CRM:
 
 `submit.action` is optional. When present, flowshot POSTs the submitted field values as JSON. With or without an action, the player emits `lead_submit` analytics with only the field names present, never the submitted values.
 
+## Accessibility
+
+The player uses real buttons, native forms, and native video controls. It also includes a polite live region that announces the current step and chapter, descriptive dot-button labels based on step content, visible focus outlines, keyboard-friendly Back/Next/hotspot controls, and a chapter menu with menu semantics, Escape, arrow-key navigation, and focus return. Form steps use explicit status text tied to invalid fields instead of relying only on native browser blocking. Motion-sensitive behavior honors `prefers-reduced-motion`.
+
 ## Embedding
 
 One script tag and a div. The script injects its own styles and auto-mounts every `[data-flowshot]` element:

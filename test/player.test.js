@@ -131,6 +131,8 @@ test("player form step validates and emits lead_submit field names only", async 
   });
   const form = findTag(player.dom.card, "form");
   form.dispatchEvent({ type: "submit", preventDefault() {} });
+  assert.match(collectText(form), /Please complete: Name, Email/);
+  assert.equal(findAll(form, (node) => node.tagName === "INPUT" && node.getAttribute("aria-invalid") === "true").length, 2);
   assert.equal(events.some((event) => event.type === "lead_submit"), false);
 
   const inputs = findAll(form, (node) => node.tagName === "INPUT");
@@ -141,6 +143,47 @@ test("player form step validates and emits lead_submit field names only", async 
   assert.deepEqual(Array.from(lead.payload.fields), ["name", "email"]);
   assert.equal(Object.hasOwn(lead.payload, "email"), false);
   assert.equal(Object.hasOwn(lead.payload, "name"), false);
+});
+
+test("player announces current step and labels dots from step content", async () => {
+  const env = await loadPlayer();
+  const player = new env.Flowshot(env.container, {
+    chapters: [{ id: "intro", title: "Intro", start: 0 }],
+    steps: [
+      { type: "card", title: "Choose a path", chapter: "intro" },
+      { image: "shots/01.png", caption: "Paste the source URL", chapter: "intro" }
+    ]
+  });
+  assert.match(player.dom.live.textContent, /Step 1 of 2/);
+  assert.match(player.dom.live.textContent, /Choose a path/);
+  assert.match(player.dom.live.textContent, /Chapter Intro/);
+  assert.equal(player.dom.dots.children[1].getAttribute("aria-label"), "Go to step 2: Paste the source URL");
+  player.goTo(1);
+  assert.equal(player.dom.dots.children[1].getAttribute("aria-current"), "step");
+});
+
+test("player chapter menu exposes menu semantics and keyboard navigation", async () => {
+  const env = await loadPlayer();
+  const player = new env.Flowshot(env.container, {
+    chapters: [
+      { id: "intro", title: "Intro", start: 0 },
+      { id: "setup", title: "Setup", start: 1 }
+    ],
+    steps: [
+      { image: "shots/01.png", chapter: "intro" },
+      { image: "shots/02.png", chapter: "setup" }
+    ]
+  });
+  player._toggleChapterMenu();
+  assert.equal(player.dom.chapterBtn.getAttribute("aria-expanded"), "true");
+  assert.equal(player.dom.chapterMenu.getAttribute("role"), "menu");
+  assert.equal(player.dom.chapterMenu.children[0].getAttribute("role"), "menuitem");
+  assert.equal(env.document.activeElement, player.dom.chapterMenu.children[0]);
+  player.dom.chapterMenu.dispatchEvent({ type: "keydown", key: "ArrowDown", preventDefault() {} });
+  assert.equal(env.document.activeElement, player.dom.chapterMenu.children[1]);
+  player.dom.chapterMenu.dispatchEvent({ type: "keydown", key: "Escape", preventDefault() {} });
+  assert.equal(player.dom.chapterMenu.hasAttribute("hidden"), true);
+  assert.equal(env.document.activeElement, player.dom.chapterBtn);
 });
 
 test("player applies brand theme presets and explicit accent overrides", async () => {
@@ -260,6 +303,7 @@ class FakeDocument {
     this.readyState = "loading";
     this.visibilityState = "visible";
     this.listeners = {};
+    this.activeElement = null;
     this.head = this.createElement("head");
     this.documentElement = this.createElement("html");
   }
@@ -333,6 +377,9 @@ class FakeElement {
   }
   click() {
     this.dispatchEvent({ type: "click", target: this });
+  }
+  focus() {
+    this.ownerDocument.activeElement = this;
   }
   closest(selector) {
     const tags = selector.split(",").map((item) => item.trim().toUpperCase());
