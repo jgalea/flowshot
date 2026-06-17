@@ -16,13 +16,15 @@
     ".fs-root *{box-sizing:border-box}",
     ".fs-stage{position:relative;width:100%;overflow:hidden;border-radius:var(--fs-radius);",
     "background:var(--fs-chrome);box-shadow:0 1px 2px rgba(15,23,42,.08),0 8px 24px rgba(15,23,42,.12)}",
+    ".fs-stage-inner{position:relative;width:100%;height:100%;transform-origin:var(--fs-focus-x,50%) var(--fs-focus-y,50%);",
+    "transform:scale(var(--fs-zoom,1));transition:transform .5s ease;z-index:1}",
     ".fs-img,.fs-video{display:block;width:100%;height:100%;object-fit:cover;object-position:top left}",
     ".fs-annotations{position:absolute;inset:0;z-index:3;pointer-events:none}",
     ".fs-ann{position:absolute;pointer-events:none;color:#fff;--fs-ann-color:var(--fs-accent-2)}",
     ".fs-ann-box{border:2px solid var(--fs-ann-color);border-radius:8px;background:color-mix(in srgb,var(--fs-ann-color) 12%,transparent);box-shadow:0 0 0 3px rgba(255,255,255,.28)}",
     ".fs-ann-label{min-width:max-content;max-width:220px;background:var(--fs-ann-color);padding:6px 8px;border-radius:8px;font-size:13px;font-weight:700;line-height:1.25;box-shadow:0 6px 18px rgba(15,23,42,.22);overflow-wrap:anywhere}",
     ".fs-ann-arrow svg{display:block;width:100%;height:100%;overflow:visible}.fs-ann-arrow line{stroke:var(--fs-ann-color);stroke-width:4;stroke-linecap:round}",
-    ".fs-hotspot{position:absolute;border:2px solid var(--fs-accent);border-radius:8px;",
+    ".fs-hotspot{position:absolute;z-index:4;border:2px solid var(--fs-accent);border-radius:8px;",
     "background:rgba(37,99,235,.10);cursor:pointer;padding:0;margin:0;outline:none;",
     "box-shadow:0 0 0 4px rgba(37,99,235,.18);animation:fs-pulse 1.8s ease-out infinite}",
     ".fs-hotspot:focus-visible,.fs-btn:focus-visible,.fs-dot:focus-visible,.fs-card-btn:focus-visible,.fs-cta:focus-visible,.fs-menu button:focus-visible{outline:3px solid var(--fs-accent-2);outline-offset:3px}",
@@ -43,7 +45,6 @@
     "width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--fs-accent);",
     "box-shadow:0 8px 18px rgba(15,23,42,.28);transform:translate(-50%,-50%);z-index:5;",
     "transition:left .45s ease,top .45s ease}",
-    ".fs-img.is-focus-zoom,.fs-video.is-focus-zoom{transform:scale(1.08);transform-origin:var(--fs-focus-x,50%) var(--fs-focus-y,50%);transition:transform .45s ease}",
     ".fs-controls{display:flex;align-items:center;gap:10px;margin-top:10px}",
     ".fs-btn{appearance:none;border:1px solid #e2e8f0;background:var(--fs-surface);color:var(--fs-text);",
     "font-size:14px;font-weight:600;height:34px;padding:0 14px;border-radius:8px;cursor:pointer}",
@@ -100,7 +101,7 @@
     "@media(max-width:380px){.fs-card{padding:12px}.fs-card-title{font-size:22px}.fs-card-subtitle{font-size:14px}",
     ".fs-card-actions{gap:8px;margin-top:16px}.fs-caption{--fs-caption-width:220px;font-size:12px}",
     ".fs-btn{height:32px;padding:0 10px;font-size:13px}.fs-menu-btn{width:34px;padding:0}.fs-menu{max-width:calc(100vw - 20px)}}",
-    "@media(prefers-reduced-motion:reduce){.fs-hotspot{animation:none}.fs-bar,.fs-cursor,.fs-img,.fs-video{transition:none!important}}",
+    "@media(prefers-reduced-motion:reduce){.fs-hotspot{animation:none}.fs-bar,.fs-cursor,.fs-img,.fs-video,.fs-stage-inner{transition:none!important}}",
     ".fs-root.is-fit{height:100%}.fs-root.is-fit .fs-stage{height:100%}",
     ".fs-root.is-fit .fs-controls{position:absolute;left:12px;right:12px;bottom:10px;margin:0;",
     "background:rgba(255,255,255,.92);padding:8px 10px;border-radius:10px;backdrop-filter:blur(6px)}",
@@ -290,6 +291,7 @@
       if (!step || typeof step !== "object") { errors.push(at + " must be an object"); continue; }
       if (step.id != null && (typeof step.id !== "string" || !validId(step.id))) errors.push(at + ".id must be a non-empty slug");
       if (step.focus != null && !/^(hotspot|cursor|zoom|spotlight)$/.test(step.focus)) errors.push(at + ".focus is not supported");
+      validateFocusOptions(step, at, errors);
       var type = stepType(step);
       if (step.type && type === "shot" && step.type !== "shot") errors.push(at + ".type is not supported");
       if (type === "shot" && (typeof step.image !== "string" || !step.image)) errors.push(at + ".image is required");
@@ -414,6 +416,23 @@
       });
       if (annotation.text != null && typeof annotation.text !== "string") errors.push(annAt + ".text must be a string");
       if (annotation.color != null && typeof annotation.color !== "string") errors.push(annAt + ".color must be a string");
+    }
+  }
+
+  function validateFocusOptions(step, at, errors) {
+    if (step.zoomLevel != null && (typeof step.zoomLevel !== "number" || !isFinite(step.zoomLevel) || step.zoomLevel < 1)) {
+      errors.push(at + ".zoomLevel must be a number >= 1");
+    }
+    if (step.focusPoint != null) {
+      if (!step.focusPoint || typeof step.focusPoint !== "object") {
+        errors.push(at + ".focusPoint must be { x, y }");
+      } else {
+        ["x", "y"].forEach(function (key) {
+          if (typeof step.focusPoint[key] !== "number" || step.focusPoint[key] < 0 || step.focusPoint[key] > 100) {
+            errors.push(at + ".focusPoint." + key + " must be a number in [0,100]");
+          }
+        });
+      }
     }
   }
 
@@ -615,6 +634,7 @@
     if (d.size && d.size.width && d.size.height) {
       stage.style.aspectRatio = d.size.width + " / " + d.size.height;
     }
+    var stageInner = el("div", "fs-stage-inner");
     var img = el("img", "fs-img", { alt: "" });
     var video = el("video", "fs-video", { playsinline: "", preload: "metadata" });
     video.style.display = "none";
@@ -628,14 +648,15 @@
     var live = el("div", "fs-sr", { "aria-live": "polite", "aria-atomic": "true" });
     var spotlight = el("div", "fs-spotlight");
     var cursor = el("div", "fs-cursor", { "aria-hidden": "true" });
-    stage.appendChild(img);
-    stage.appendChild(video);
+    stageInner.appendChild(img);
+    stageInner.appendChild(video);
+    stageInner.appendChild(hotspot);
+    stageInner.appendChild(annotations);
+    stageInner.appendChild(cursor);
+    stage.appendChild(stageInner);
     stage.appendChild(card);
     stage.appendChild(spotlight);
-    stage.appendChild(hotspot);
-    stage.appendChild(annotations);
     stage.appendChild(caption);
-    stage.appendChild(cursor);
     stage.appendChild(bar);
 
     var controls = el("div", "fs-controls");
@@ -686,7 +707,7 @@
     this.container.appendChild(root);
 
     this.dom = {
-      root: root, stage: stage, img: img, video: video, card: card, hotspot: hotspot, annotations: annotations, caption: caption, bar: bar,
+      root: root, stage: stage, stageInner: stageInner, img: img, video: video, card: card, hotspot: hotspot, annotations: annotations, caption: caption, bar: bar,
       spotlight: spotlight, cursor: cursor,
       transcript: transcript, transcriptBody: transcriptBody,
       live: live, resume: resume, resumeText: resumeText, resumeBtn: resumeBtn, restartBtn: restartBtn,
@@ -1501,6 +1522,7 @@
   };
 
   Flowshot.prototype._focusTarget = function (step) {
+    if (step && step.focusPoint) return { x: clampPct(step.focusPoint.x), y: clampPct(step.focusPoint.y) };
     var h = step && step.hotspot;
     if (!h) return { x: 50, y: 50 };
     return { x: clampPct(h.x + h.w / 2), y: clampPct(h.y + h.h / 2) };
@@ -1512,15 +1534,15 @@
     var dom = this.dom;
     dom.root.style.setProperty("--fs-focus-x", target.x + "%");
     dom.root.style.setProperty("--fs-focus-y", target.y + "%");
+    dom.root.style.setProperty("--fs-zoom", style === "zoom" && isMediaStep(step) ? String(this._zoomLevel(step)) : "1");
     dom.stage.className = "fs-stage";
-    dom.img.className = dom.img.className.replace(/\bis-focus-zoom\b/g, "").trim() || "fs-img";
-    dom.video.className = dom.video.className.replace(/\bis-focus-zoom\b/g, "").trim() || "fs-video";
     dom.spotlight.style.display = style === "spotlight" ? "block" : "none";
     dom.cursor.style.display = style === "cursor" ? "block" : "none";
-    if (style === "zoom" && isMediaStep(step)) {
-      if (stepType(step) === "video") dom.video.className += " is-focus-zoom";
-      else dom.img.className += " is-focus-zoom";
-    }
+  };
+
+  Flowshot.prototype._zoomLevel = function (step) {
+    var level = step && typeof step.zoomLevel === "number" ? step.zoomLevel : 1.7;
+    return Math.max(1, Math.min(4, level));
   };
 
   Flowshot.prototype.next = function () {

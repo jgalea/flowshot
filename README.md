@@ -139,7 +139,19 @@ Video steps render a native `<video>` in the same stage as screenshots, so capti
 
 Use `.mp4` or `.webm` for portable embeds. HLS (`.m3u8`) is only supported where the browser can play it natively, such as Safari; flowshot does not bundle hls.js. Video steps can include provided WebVTT caption tracks and an optional transcript string or transcript file path; flowshot renders tracks as native `<track kind="captions">` elements and shows transcripts in a collapsible panel.
 
-Shot, card, video, and form steps can set `focus` to `"hotspot"`, `"cursor"`, `"zoom"`, or `"spotlight"`. `hotspot` keeps the classic outlined target, `cursor` adds a synthetic cursor at the hotspot, `zoom` gently scales toward the target region, and `spotlight` dims the surrounding stage. Motion is restrained and gated by `prefers-reduced-motion`; reduced-motion users get the static state without glide/zoom transitions.
+Shot, card, video, and form steps can set `focus` to `"hotspot"`, `"cursor"`, `"zoom"`, or `"spotlight"`. `hotspot` keeps the classic outlined target, `cursor` adds a synthetic cursor at the hotspot, `zoom` scales the whole media layer toward the target region, and `spotlight` dims the surrounding stage. Motion is restrained and gated by `prefers-reduced-motion`; reduced-motion users get the static state without glide/zoom transitions.
+
+Zoom applies to the shared stage inner layer, so screenshots, video, hotspots, cursor focus, and annotations stay tethered. Use `zoomLevel` to set the scale, defaulting to `1.7`, and `focusPoint` to choose the zoom origin when there is no hotspot:
+
+```json
+{
+  "image": "shots/dense-ui.png",
+  "focus": "zoom",
+  "zoomLevel": 1.8,
+  "focusPoint": { "x": 64, "y": 42 },
+  "annotations": [{ "type": "box", "x": 58, "y": 36, "w": 18, "h": 12 }]
+}
+```
 
 Steps can also include non-interactive annotations in the same normalized coordinate space as hotspots:
 

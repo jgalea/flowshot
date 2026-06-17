@@ -38,6 +38,7 @@ export function validateFlow(flow) {
     const at = `steps[${i}]`;
     if (!step || typeof step !== "object") { errors.push(`${at} must be an object`); return; }
     validateStepType(step, at, errors);
+    validateFocusOptions(step, at, errors);
     if (step.type === "card") {
       validateCardStep(step, at, errors, flow);
       validateChapterRef(flow, step, at, errors);
@@ -99,6 +100,7 @@ export function validateDemo(demo) {
     const at = `steps[${i}]`;
     if (!step || typeof step !== "object") { errors.push(`${at} must be an object`); return; }
     validateStepType(step, at, errors);
+    validateFocusOptions(step, at, errors);
     if (step.type === "card") {
       validateCardStep(step, at, errors, demo);
       validateAnnotations(step, at, errors);
@@ -228,6 +230,23 @@ function validateMediaOverlays(step, at, errors) {
   }
   if (step.cta != null && (typeof step.cta !== "object" || typeof step.cta.url !== "string")) {
     errors.push(`${at}.cta must be { text, url }`);
+  }
+}
+
+function validateFocusOptions(step, at, errors) {
+  if (step.zoomLevel != null && (typeof step.zoomLevel !== "number" || !Number.isFinite(step.zoomLevel) || step.zoomLevel < 1)) {
+    errors.push(`${at}.zoomLevel must be a number >= 1`);
+  }
+  if (step.focusPoint != null) {
+    if (!step.focusPoint || typeof step.focusPoint !== "object") {
+      errors.push(`${at}.focusPoint must be { x, y }`);
+      return;
+    }
+    ["x", "y"].forEach((k) => {
+      if (typeof step.focusPoint[k] !== "number" || step.focusPoint[k] < 0 || step.focusPoint[k] > 100) {
+        errors.push(`${at}.focusPoint.${k} must be a number in [0,100]`);
+      }
+    });
   }
 }
 

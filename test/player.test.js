@@ -487,7 +487,7 @@ test("player applies optional cursor zoom and spotlight focus styles", async () 
   const player = new env.Flowshot(env.container, {
     steps: [
       { image: "shots/01.png", focus: "cursor", hotspot: { x: 10, y: 20, w: 20, h: 10 } },
-      { image: "shots/02.png", focus: "zoom", hotspot: { x: 30, y: 40, w: 10, h: 10 } },
+      { image: "shots/02.png", focus: "zoom", zoomLevel: 1.9, focusPoint: { x: 70, y: 30 }, hotspot: { x: 30, y: 40, w: 10, h: 10 } },
       { type: "card", title: "Dense screen", focus: "spotlight" }
     ]
   });
@@ -495,10 +495,14 @@ test("player applies optional cursor zoom and spotlight focus styles", async () 
   assert.equal(player.dom.root.style.getPropertyValue("--fs-focus-x"), "20%");
   assert.equal(player.dom.root.style.getPropertyValue("--fs-focus-y"), "25%");
   player.goTo(1);
-  assert.match(player.dom.img.className, /is-focus-zoom/);
+  assert.equal(player.dom.root.style.getPropertyValue("--fs-zoom"), "1.9");
+  assert.equal(player.dom.root.style.getPropertyValue("--fs-focus-x"), "70%");
+  assert.equal(player.dom.root.style.getPropertyValue("--fs-focus-y"), "30%");
+  assert.doesNotMatch(player.dom.img.className, /is-focus-zoom/);
   assert.equal(player.dom.cursor.style.display, "none");
   player.goTo(2);
   assert.equal(player.dom.spotlight.style.display, "block");
+  assert.equal(player.dom.root.style.getPropertyValue("--fs-zoom"), "1");
 });
 
 test("player renders annotation primitives in percent coordinates beside hotspots", async () => {
@@ -526,6 +530,27 @@ test("player renders annotation primitives in percent coordinates beside hotspot
   assert.equal(box.style.getPropertyValue("--fs-ann-color"), "#ff0055");
   assert.equal(label.textContent, "Look here");
   assert.ok(findTag(arrow, "svg"));
+});
+
+test("player zoom transforms the shared stage inner so overlays stay tethered", async () => {
+  const env = await loadPlayer();
+  const player = new env.Flowshot(env.container, {
+    steps: [{
+      image: "shots/01.png",
+      focus: "zoom",
+      zoomLevel: 2,
+      hotspot: { x: 50, y: 45, w: 10, h: 10 },
+      annotations: [{ type: "box", x: 50, y: 45, w: 10, h: 10 }]
+    }]
+  });
+
+  assert.equal(player.dom.img.parentNode, player.dom.stageInner);
+  assert.equal(player.dom.hotspot.parentNode, player.dom.stageInner);
+  assert.equal(player.dom.annotations.parentNode, player.dom.stageInner);
+  assert.equal(player.dom.caption.parentNode, player.dom.stage);
+  assert.equal(player.dom.root.style.getPropertyValue("--fs-zoom"), "2");
+  assert.equal(player.dom.root.style.getPropertyValue("--fs-focus-x"), "55%");
+  assert.equal(findClass(player.dom.annotations, "fs-ann-box").style.left, "50%");
 });
 
 test("player re-places captions on viewport changes and removes listeners on destroy", async () => {

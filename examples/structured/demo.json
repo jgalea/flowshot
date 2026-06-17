@@ -111,6 +111,11 @@
       },
       "caption": "Video steps can show a short screen recording with the same overlay system.",
       "focus": "zoom",
+      "zoomLevel": 1.7,
+      "focusPoint": {
+        "x": 50,
+        "y": 50
+      },
       "hotspot": null,
       "autoplay": true,
       "muted": true,
