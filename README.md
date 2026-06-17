@@ -128,6 +128,8 @@ Video steps render a native `<video>` in the same stage as screenshots, so capti
 
 Use `.mp4` or `.webm` for portable embeds. HLS (`.m3u8`) is only supported where the browser can play it natively, such as Safari; flowshot does not bundle hls.js.
 
+Shot, card, video, and form steps can set `focus` to `"hotspot"`, `"cursor"`, `"zoom"`, or `"spotlight"`. `hotspot` keeps the classic outlined target, `cursor` adds a synthetic cursor at the hotspot, `zoom` gently scales toward the target region, and `spotlight` dims the surrounding stage. Motion is restrained and gated by `prefers-reduced-motion`; reduced-motion users get the static state without glide/zoom transitions.
+
 Form steps capture leads without coupling flowshot to a CRM:
 
 ```json

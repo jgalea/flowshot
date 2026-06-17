@@ -32,6 +32,13 @@
     "text-decoration:none;font-weight:600;font-size:13px;padding:7px 12px;border-radius:8px}",
     ".fs-bar{position:absolute;left:0;bottom:0;height:3px;background:var(--fs-accent);",
     "transition:width .25s ease;z-index:4}",
+    ".fs-spotlight{position:absolute;inset:0;display:none;pointer-events:none;z-index:2;",
+    "background:radial-gradient(circle at var(--fs-focus-x,50%) var(--fs-focus-y,50%),transparent 0,transparent 16%,rgba(15,23,42,.58) 32%,rgba(15,23,42,.64) 100%)}",
+    ".fs-cursor{position:absolute;display:none;left:var(--fs-focus-x,50%);top:var(--fs-focus-y,50%);",
+    "width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--fs-accent);",
+    "box-shadow:0 8px 18px rgba(15,23,42,.28);transform:translate(-50%,-50%);z-index:5;",
+    "transition:left .45s ease,top .45s ease}",
+    ".fs-img.is-focus-zoom,.fs-video.is-focus-zoom{transform:scale(1.08);transform-origin:var(--fs-focus-x,50%) var(--fs-focus-y,50%);transition:transform .45s ease}",
     ".fs-controls{display:flex;align-items:center;gap:10px;margin-top:10px}",
     ".fs-btn{appearance:none;border:1px solid #e2e8f0;background:var(--fs-surface);color:var(--fs-text);",
     "font-size:14px;font-weight:600;height:34px;padding:0 14px;border-radius:8px;cursor:pointer}",
@@ -86,7 +93,7 @@
     "@media(max-width:380px){.fs-card{padding:12px}.fs-card-title{font-size:22px}.fs-card-subtitle{font-size:14px}",
     ".fs-card-actions{gap:8px;margin-top:16px}.fs-caption{--fs-caption-width:220px;font-size:12px}",
     ".fs-btn{height:32px;padding:0 10px;font-size:13px}.fs-menu-btn{width:34px;padding:0}.fs-menu{max-width:calc(100vw - 20px)}}",
-    "@media(prefers-reduced-motion:reduce){.fs-hotspot{animation:none}.fs-bar{transition:none}}",
+    "@media(prefers-reduced-motion:reduce){.fs-hotspot{animation:none}.fs-bar,.fs-cursor,.fs-img,.fs-video{transition:none!important}}",
     ".fs-root.is-fit{height:100%}.fs-root.is-fit .fs-stage{height:100%}",
     ".fs-root.is-fit .fs-controls{position:absolute;left:12px;right:12px;bottom:10px;margin:0;",
     "background:rgba(255,255,255,.92);padding:8px 10px;border-radius:10px;backdrop-filter:blur(6px)}",
@@ -149,6 +156,12 @@
   function isChooserCard(step) { return stepType(step) === "card" && Array.isArray(step.buttons) && step.buttons.length > 0; }
 
   function isMediaStep(step) { return stepType(step) === "shot" || stepType(step) === "video"; }
+
+  function focusStyle(step) {
+    var style = step && step.focus;
+    if (style === "cursor" || style === "zoom" || style === "spotlight" || style === "hotspot") return style;
+    return "hotspot";
+  }
 
   function stepLabel(step, index) {
     if (!step) return "step-" + (index + 1);
@@ -221,6 +234,7 @@
       var at = "steps[" + i + "]";
       if (!step || typeof step !== "object") { errors.push(at + " must be an object"); continue; }
       if (step.id != null && (typeof step.id !== "string" || !/^[A-Za-z0-9_-]+$/.test(step.id))) errors.push(at + ".id must be a non-empty slug");
+      if (step.focus != null && !/^(hotspot|cursor|zoom|spotlight)$/.test(step.focus)) errors.push(at + ".focus is not supported");
       var type = stepType(step);
       if (step.type && type === "shot" && step.type !== "shot") errors.push(at + ".type is not supported");
       if (type === "shot" && (typeof step.image !== "string" || !step.image)) errors.push(at + ".image is required");
@@ -371,11 +385,15 @@
     caption.style.display = "none";
     var bar = el("div", "fs-bar");
     var live = el("div", "fs-sr", { "aria-live": "polite", "aria-atomic": "true" });
+    var spotlight = el("div", "fs-spotlight");
+    var cursor = el("div", "fs-cursor", { "aria-hidden": "true" });
     stage.appendChild(img);
     stage.appendChild(video);
     stage.appendChild(card);
+    stage.appendChild(spotlight);
     stage.appendChild(hotspot);
     stage.appendChild(caption);
+    stage.appendChild(cursor);
     stage.appendChild(bar);
 
     var controls = el("div", "fs-controls");
@@ -420,6 +438,7 @@
 
     this.dom = {
       root: root, stage: stage, img: img, video: video, card: card, hotspot: hotspot, caption: caption, bar: bar,
+      spotlight: spotlight, cursor: cursor,
       live: live, resume: resume, resumeText: resumeText, resumeBtn: resumeBtn, restartBtn: restartBtn,
       prev: prev, next: next, dots: dots, count: count, chapterBtn: chapterBtn, chapterMenu: chapterMenu
     };
@@ -505,6 +524,7 @@
     if (isMediaStep(step)) this._renderCaption(step);
     else dom.caption.style.display = "none";
     this._placeCaption();
+    this._applyFocusStyle(step);
 
     dom.bar.style.width = ((i + 1) / this.steps.length * 100) + "%";
     dom.count.textContent = (i + 1) + " / " + this.steps.length;
@@ -535,6 +555,7 @@
     dom.hotspot.style.display = "none";
     dom.caption.style.display = "none";
     dom.video.style.display = "none";
+    dom.video.className = "fs-video";
 
     if (step.background) {
       dom.img.style.display = "block";
@@ -713,6 +734,7 @@
     dom.img.style.display = "none";
     dom.img.className = "fs-img";
     video.style.display = "block";
+    video.className = "fs-video";
     video.src = resolveImage(opts.src, this.baseUrl);
     if (opts.poster) video.poster = resolveImage(opts.poster, this.baseUrl);
     else video.removeAttribute("poster");
@@ -1055,6 +1077,29 @@
     if (shift) {
       var basePct = parseFloat(cap.style.left);
       cap.style.left = "calc(" + basePct + "% + " + Math.round(shift) + "px)";
+    }
+  };
+
+  Flowshot.prototype._focusTarget = function (step) {
+    var h = step && step.hotspot;
+    if (!h) return { x: 50, y: 50 };
+    return { x: clampPct(h.x + h.w / 2), y: clampPct(h.y + h.h / 2) };
+  };
+
+  Flowshot.prototype._applyFocusStyle = function (step) {
+    var style = focusStyle(step);
+    var target = this._focusTarget(step);
+    var dom = this.dom;
+    dom.root.style.setProperty("--fs-focus-x", target.x + "%");
+    dom.root.style.setProperty("--fs-focus-y", target.y + "%");
+    dom.stage.className = "fs-stage";
+    dom.img.className = dom.img.className.replace(/\bis-focus-zoom\b/g, "").trim() || "fs-img";
+    dom.video.className = dom.video.className.replace(/\bis-focus-zoom\b/g, "").trim() || "fs-video";
+    dom.spotlight.style.display = style === "spotlight" ? "block" : "none";
+    dom.cursor.style.display = style === "cursor" ? "block" : "none";
+    if (style === "zoom" && isMediaStep(step)) {
+      if (stepType(step) === "video") dom.video.className += " is-focus-zoom";
+      else dom.img.className += " is-focus-zoom";
     }
   };
 

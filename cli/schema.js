@@ -5,6 +5,7 @@
 const ACTION_KEYS = ["goto", "click", "hover", "fill", "press", "waitFor"];
 const STEP_TYPES = ["shot", "card", "video", "form"];
 const BLURS = ["none", "light", "medium", "heavy"];
+const FOCUS_STYLES = ["hotspot", "cursor", "zoom", "spotlight"];
 
 export function validateFlow(flow) {
   const errors = [];
@@ -102,6 +103,9 @@ function validateStepType(step, at, errors) {
   }
   if (step.id != null && (typeof step.id !== "string" || !validId(step.id))) {
     errors.push(`${at}.id must be a non-empty slug using letters, numbers, underscores, or hyphens`);
+  }
+  if (step.focus != null && !FOCUS_STYLES.includes(step.focus)) {
+    errors.push(`${at}.focus must be one of: ${FOCUS_STYLES.join(", ")}`);
   }
 }
 

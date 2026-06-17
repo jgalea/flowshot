@@ -73,6 +73,12 @@ test("demo validates optional stable step ids", () => {
   assert.ok(errors.some((e) => e.includes("unique")));
 });
 
+test("demo validates optional focus styles", () => {
+  assert.deepEqual(validateDemo({ steps: [{ image: "shots/01.png", focus: "cursor" }] }), []);
+  const errors = validateDemo({ steps: [{ image: "shots/01.png", focus: "wiggle" }] });
+  assert.ok(errors.some((e) => e.includes("focus")));
+});
+
 test("demo video step requires video.src and boolean playback flags", () => {
   const errors = validateDemo({ steps: [{ type: "video", video: { poster: "shots/01.png" }, autoplay: "yes" }] });
   assert.ok(errors.some((e) => e.includes("video.src")));

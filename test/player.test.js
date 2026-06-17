@@ -311,6 +311,25 @@ test("player opt-in progress persistence saves and offers resume without storing
   assert.equal(env.window.localStorage.getItem(second._persistKey), null);
 });
 
+test("player applies optional cursor zoom and spotlight focus styles", async () => {
+  const env = await loadPlayer();
+  const player = new env.Flowshot(env.container, {
+    steps: [
+      { image: "shots/01.png", focus: "cursor", hotspot: { x: 10, y: 20, w: 20, h: 10 } },
+      { image: "shots/02.png", focus: "zoom", hotspot: { x: 30, y: 40, w: 10, h: 10 } },
+      { type: "card", title: "Dense screen", focus: "spotlight" }
+    ]
+  });
+  assert.equal(player.dom.cursor.style.display, "block");
+  assert.equal(player.dom.root.style.getPropertyValue("--fs-focus-x"), "20%");
+  assert.equal(player.dom.root.style.getPropertyValue("--fs-focus-y"), "25%");
+  player.goTo(1);
+  assert.match(player.dom.img.className, /is-focus-zoom/);
+  assert.equal(player.dom.cursor.style.display, "none");
+  player.goTo(2);
+  assert.equal(player.dom.spotlight.style.display, "block");
+});
+
 async function loadPlayer(options = {}) {
   const document = new FakeDocument();
   document.referrer = options.referrer || "";

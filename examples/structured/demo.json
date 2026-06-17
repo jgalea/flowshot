@@ -39,6 +39,7 @@
       "subtitle": "Choose a chapter to jump into the path that matters.",
       "background": "shots/01.png",
       "blur": "light",
+      "focus": "spotlight",
       "buttons": [
         {
           "text": "Set up a feed",
@@ -55,6 +56,7 @@
       "id": "add-feed",
       "image": "shots/01.png",
       "caption": "Start on the dashboard and choose Add feed.",
+      "focus": "hotspot",
       "hotspot": {
         "x": 88.64,
         "y": 3,
@@ -68,6 +70,7 @@
       "id": "paste-source",
       "image": "shots/02.png",
       "caption": "Paste the source URL. This shot is still the regular linear player behavior.",
+      "focus": "cursor",
       "hotspot": {
         "x": 34.22,
         "y": 48.19,
@@ -85,6 +88,7 @@
         "poster": "shots/02.png"
       },
       "caption": "Video steps can show a short screen recording with the same overlay system.",
+      "focus": "zoom",
       "hotspot": null,
       "autoplay": true,
       "muted": true,
