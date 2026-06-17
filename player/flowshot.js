@@ -241,12 +241,6 @@
       if (step.type && type === "shot" && step.type !== "shot") errors.push(at + ".type is not supported");
       if (type === "shot" && (typeof step.image !== "string" || !step.image)) errors.push(at + ".image is required");
       if (type === "card" && (typeof step.title !== "string" || !step.title)) errors.push(at + ".title is required");
-      if (type === "card" && Array.isArray(step.buttons)) {
-        for (var j = 0; j < step.buttons.length; j++) {
-          var targetError = validateGoToTarget(step.buttons[j] && step.buttons[j].goTo, demo);
-          if (targetError) errors.push(at + ".buttons[" + j + "].goTo " + targetError);
-        }
-      }
       if (type === "video" && (!step.video || typeof step.video.src !== "string" || !step.video.src)) errors.push(at + ".video.src is required");
       if (type === "video" && step.video && step.video.tracks != null && !Array.isArray(step.video.tracks)) errors.push(at + ".video.tracks must be an array");
       if (type === "video" && step.video && step.video.transcript != null && typeof step.video.transcript !== "string") errors.push(at + ".video.transcript must be a string");
@@ -823,8 +817,18 @@
 
   Flowshot.prototype._appendCardButton = function (actions, spec) {
     var self = this;
+    spec = spec || {};
     var button = el("button", "fs-card-btn", { type: "button" });
     button.textContent = spec.text || "Continue";
+    var targetError = validateGoToTarget(spec.goTo, this.demo);
+    if (targetError) {
+      button.disabled = true;
+      button.setAttribute("disabled", "");
+      button.setAttribute("aria-disabled", "true");
+      button.setAttribute("title", "Unavailable");
+      actions.appendChild(button);
+      return;
+    }
     button.addEventListener("click", function () {
       self._stopAutoplay();
       self._emitEvent("branch_click", { goTo: spec.goTo, label: spec.text || "" });

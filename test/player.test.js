@@ -130,6 +130,38 @@ test("player allowlists cta url schemes before rendering anchors", async () => {
   assert.equal(safe.getAttribute("href"), "https://example.com");
 });
 
+test("player disables invalid branch buttons without blanking the demo", async () => {
+  const env = await loadPlayer();
+  const events = [];
+  const player = new env.Flowshot(env.container, {
+    title: "Branch demo",
+    steps: [
+      {
+        type: "card",
+        title: "Choose",
+        buttons: [
+          { text: "Broken branch", goTo: "#missing" },
+          { text: "Working branch", goTo: 1 }
+        ]
+      },
+      { id: "done", image: "shots/01.png", caption: "Done" }
+    ]
+  }, {
+    onEvent: (type, payload) => events.push({ type, payload })
+  });
+
+  assert.equal(findClass(env.container, "fs-fallback"), null);
+  const broken = findButton(player.dom.card, "Broken branch");
+  assert.equal(broken.hasAttribute("disabled"), true);
+  broken.click();
+  assert.equal(player.index, 0);
+  assert.equal(events.some((event) => event.type === "branch_click" && event.payload.label === "Broken branch"), false);
+
+  findButton(player.dom.card, "Working branch").click();
+  assert.equal(player.index, 1);
+  assert.match(collectText(player.dom.caption), /Done/);
+});
+
 test("player form step validates and emits lead_submit field names only", async () => {
   const env = await loadPlayer();
   const events = [];
