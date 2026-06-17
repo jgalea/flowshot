@@ -414,6 +414,24 @@ test("player applies optional cursor zoom and spotlight focus styles", async () 
   assert.equal(player.dom.spotlight.style.display, "block");
 });
 
+test("player re-places captions on viewport changes and removes listeners on destroy", async () => {
+  const env = await loadPlayer();
+  const player = new env.Flowshot(env.container, {
+    steps: [{ image: "shots/01.png", caption: "Caption", hotspot: { x: 95, y: 10, w: 4, h: 4 } }]
+  });
+  let placements = 0;
+  player._placeCaption = () => { placements += 1; };
+
+  env.window.dispatchEvent({ type: "resize" });
+  await wait(100);
+  assert.equal(placements, 1);
+
+  player.destroy();
+  env.window.dispatchEvent({ type: "orientationchange" });
+  await wait(100);
+  assert.equal(placements, 1);
+});
+
 test("player renders video caption tracks and transcript panel", async () => {
   const env = await loadPlayer();
   const player = new env.Flowshot(env.container, {
@@ -451,6 +469,8 @@ async function loadPlayer(options = {}) {
     module: { exports: {} },
     URL,
     URLSearchParams,
+    setTimeout,
+    clearTimeout,
     setInterval,
     clearInterval
   };
@@ -459,6 +479,10 @@ async function loadPlayer(options = {}) {
   const source = await readFile(new URL("../player/flowshot.js", import.meta.url), "utf8");
   vm.runInContext(source, context);
   return { Flowshot: context.module.exports, container: document.createElement("div"), document, window };
+}
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function findButton(node, text) {

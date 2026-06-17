@@ -330,6 +330,8 @@
     this._persistKey = "";
     this._resumeIndex = null;
     this._suppressPersistSave = false;
+    this._captionResizeTimer = null;
+    this._onViewportChange = null;
     this._analytics = { disabled: false, beacon: "", dataLayer: false, attribution: {}, furthestIndex: 0, complete: false, lastChapter: "", dropped: false };
     injectCSS(container.ownerDocument || document);
 
@@ -498,6 +500,7 @@
       var step = self.steps[self.index];
       if (stepType(step) === "video" && step.advanceOnEnd) self.next();
     });
+    this._bindCaptionResize();
 
     for (var i = 0; i < this.steps.length; i++) {
       (function (idx) {
@@ -1176,6 +1179,24 @@
     }
   };
 
+  Flowshot.prototype._bindCaptionResize = function () {
+    if (!window.addEventListener) return;
+    var self = this;
+    this._onViewportChange = function () {
+      if (self._captionResizeTimer && typeof clearTimeout === "function") clearTimeout(self._captionResizeTimer);
+      if (typeof setTimeout === "function") {
+        self._captionResizeTimer = setTimeout(function () {
+          self._captionResizeTimer = null;
+          self._placeCaption();
+        }, 80);
+      } else {
+        self._placeCaption();
+      }
+    };
+    window.addEventListener("resize", this._onViewportChange);
+    window.addEventListener("orientationchange", this._onViewportChange);
+  };
+
   Flowshot.prototype._focusTarget = function (step) {
     var h = step && step.hotspot;
     if (!h) return { x: 50, y: 50 };
@@ -1316,6 +1337,12 @@
     this._stopAutoplay();
     this._stopStepVideo();
     this._sendDropoff();
+    if (this._captionResizeTimer && typeof clearTimeout === "function") clearTimeout(this._captionResizeTimer);
+    this._captionResizeTimer = null;
+    if (this._onViewportChange && window.removeEventListener) {
+      window.removeEventListener("resize", this._onViewportChange);
+      window.removeEventListener("orientationchange", this._onViewportChange);
+    }
     if (this._onVisibilityChange && document.removeEventListener) document.removeEventListener("visibilitychange", this._onVisibilityChange);
     if (this._onPageHide && window.removeEventListener) window.removeEventListener("pagehide", this._onPageHide);
     this.container.textContent = "";
