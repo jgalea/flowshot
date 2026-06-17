@@ -1514,6 +1514,8 @@
     if (h) {
       var cx = clampPct(h.x + h.w / 2);
       var below = (h.y + h.h) < 62;
+      if (step.captionPosition === "above") below = false;
+      else if (step.captionPosition === "below") below = true;
       cap.style.left = cx + "%";
       if (below) cap.style.top = "calc(" + clampPct(h.y + h.h) + "% + 10px)";
       else cap.style.bottom = "calc(" + clampPct(100 - h.y) + "% + 10px)";
