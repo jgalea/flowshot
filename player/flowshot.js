@@ -81,7 +81,7 @@
     ".fs-card-inner{max-width:620px;text-align:center;color:var(--fs-card-text);overflow-wrap:anywhere;",
     "background:var(--fs-card-surface);padding:var(--fs-card-padding);border-radius:var(--fs-radius);",
     "text-shadow:var(--fs-card-shadow)}",
-    ".fs-card-title{font-size:clamp(26px,4vw,44px);line-height:1.12;font-weight:650;letter-spacing:0;text-wrap:balance;margin:0}",
+    ".fs-card-title{font-size:clamp(26px,4vw,44px);line-height:1.14;font-weight:600;letter-spacing:0;text-wrap:balance;font-kerning:normal;text-rendering:optimizeLegibility;margin:0}",
     ".fs-card-subtitle{font-size:16px;line-height:1.55;margin:12px auto 0;max-width:540px;color:var(--fs-card-text)}",
     ".fs-card-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:22px}",
     ".fs-card-btn{appearance:none;border:1px solid rgba(255,255,255,.35);background:var(--fs-surface);color:var(--fs-text);",
