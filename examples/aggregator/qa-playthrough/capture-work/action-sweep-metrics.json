@@ -25,19 +25,19 @@
     {
       "filename": "04-paste-feed-url.png",
       "clip": {
-        "x": 419.5,
+        "x": 160,
         "y": 32,
         "width": 1020,
         "height": 638
       },
       "targetBox": {
-        "x": 469,
+        "x": 209,
         "y": 247,
         "width": 921,
         "height": 40
       },
       "hotspot": {
-        "x": 4.9,
+        "x": 4.8,
         "y": 33.7,
         "w": 90.3,
         "h": 6.3
@@ -46,20 +46,20 @@
     {
       "filename": "05-validate-feed.png",
       "clip": {
-        "x": 419.5,
-        "y": 100,
+        "x": 160,
+        "y": 32,
         "width": 1020,
         "height": 638
       },
       "targetBox": {
-        "x": 1354,
+        "x": 1094,
         "y": 255,
         "width": 24,
         "height": 24
       },
       "hotspot": {
         "x": 91.6,
-        "y": 24.3,
+        "y": 35,
         "w": 2.4,
         "h": 3.8
       }
@@ -67,20 +67,20 @@
     {
       "filename": "06-select-feed-to-post.png",
       "clip": {
-        "x": 419.5,
-        "y": 130,
+        "x": 160,
+        "y": 32,
         "width": 1020,
         "height": 638
       },
       "targetBox": {
-        "x": 1370,
+        "x": 1110,
         "y": 439,
         "width": 20,
         "height": 20
       },
       "hotspot": {
-        "x": 93.2,
-        "y": 48.4,
+        "x": 93.1,
+        "y": 63.8,
         "w": 2,
         "h": 3.1
       }
@@ -88,20 +88,20 @@
     {
       "filename": "07-choose-post-rules.png",
       "clip": {
-        "x": 419.5,
-        "y": 349.5625,
+        "x": 160,
+        "y": 32,
         "width": 1020,
         "height": 638
       },
       "targetBox": {
-        "x": 469,
-        "y": 648.5625,
+        "x": 209,
+        "y": 565.78125,
         "width": 921,
         "height": 40
       },
       "hotspot": {
-        "x": 4.9,
-        "y": 46.9,
+        "x": 4.8,
+        "y": 83.7,
         "w": 90.3,
         "h": 6.3
       }
@@ -109,40 +109,40 @@
     {
       "filename": "08-open-ai-settings.png",
       "clip": {
-        "x": 419.5,
+        "x": 160,
         "y": 32,
         "width": 1020,
         "height": 638
       },
       "targetBox": {
-        "x": 453,
-        "y": 299,
-        "width": 468.5,
-        "height": 104
+        "x": 839.671875,
+        "y": 100,
+        "width": 338.328125,
+        "height": 90
       },
       "hotspot": {
-        "x": 3.3,
-        "y": 41.8,
-        "w": 45.9,
-        "h": 16.3
+        "x": 66.6,
+        "y": 10.7,
+        "w": 33,
+        "h": 14.1
       }
     },
     {
       "filename": "09-enable-ai-summaries.png",
       "clip": {
-        "x": 419.5,
+        "x": 160,
         "y": 32,
         "width": 1020,
         "height": 638
       },
       "targetBox": {
-        "x": 1322,
+        "x": 1062,
         "y": 308,
         "width": 20,
         "height": 20
       },
       "hotspot": {
-        "x": 88.5,
+        "x": 88.4,
         "y": 43.3,
         "w": 2,
         "h": 3.1

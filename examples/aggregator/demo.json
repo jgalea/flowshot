@@ -93,7 +93,7 @@
       "image": "shots/03-add-new-source.png",
       "caption": "Click Add a new source. You start a live feed workflow from the Sources dashboard.",
       "focus": "hotspot",
-      "zoomLevel": 1.2,
+      "zoomLevel": 1,
       "hotspot": {
         "x": 3.1,
         "y": 14.7,
@@ -107,28 +107,25 @@
       "image": "shots/04-paste-feed-url.png",
       "caption": "Paste a trusted RSS feed. You can preview fresh source items before saving.",
       "focus": "hotspot",
-      "zoomLevel": 1.15,
+      "zoomLevel": 1,
       "hotspot": {
-        "x": 4.9,
+        "x": 4.8,
         "y": 33.7,
         "w": 90.3,
         "h": 6.3
       },
-      "cta": {
-        "text": "Get the plugin",
-        "url": "https://www.wprssaggregator.com/pricing/"
-      },
-      "chapter": "sources"
+      "chapter": "sources",
+      "captionPosition": "above"
     },
     {
       "id": "validate-feed",
       "image": "shots/05-validate-feed.png",
       "caption": "Confirm the green check. The source is readable before you import items.",
       "focus": "hotspot",
-      "zoomLevel": 1.2,
+      "zoomLevel": 1,
       "hotspot": {
         "x": 91.6,
-        "y": 24.3,
+        "y": 35,
         "w": 2.4,
         "h": 3.8
       },
@@ -139,10 +136,10 @@
       "image": "shots/06-select-feed-to-post.png",
       "caption": "Enable Curate posts. You keep imported articles in your review flow before they reach readers.",
       "focus": "hotspot",
-      "zoomLevel": 1.15,
+      "zoomLevel": 1,
       "hotspot": {
-        "x": 93.2,
-        "y": 48.4,
+        "x": 93.1,
+        "y": 63.8,
         "w": 2,
         "h": 3.1
       },
@@ -151,32 +148,28 @@
     {
       "id": "choose-post-rules",
       "image": "shots/07-choose-post-rules.png",
-      "caption": "Choose Draft status. Imported posts stay in your editorial review flow before publishing.",
+      "caption": "Set post rules. Imported items enter WordPress as posts for editorial review.",
       "focus": "hotspot",
-      "zoomLevel": 1.1,
+      "zoomLevel": 1,
       "hotspot": {
-        "x": 4.9,
-        "y": 46.9,
+        "x": 4.8,
+        "y": 83.7,
         "w": 90.3,
         "h": 6.3
-      },
-      "cta": {
-        "text": "See pricing",
-        "url": "https://www.wprssaggregator.com/pricing/"
       },
       "chapter": "automation"
     },
     {
       "id": "open-ai-settings",
       "image": "shots/08-open-ai-settings.png",
-      "caption": "Open AI Summaries from Advanced. You can enrich imported articles without leaving the source workflow.",
+      "caption": "Open Advanced settings. AI controls live inside the same source workflow.",
       "focus": "hotspot",
-      "zoomLevel": 1.15,
+      "zoomLevel": 1,
       "hotspot": {
-        "x": 3.3,
-        "y": 41.8,
-        "w": 45.9,
-        "h": 16.3
+        "x": 66.6,
+        "y": 10.7,
+        "w": 33,
+        "h": 14.1
       },
       "chapter": "ai"
     },
@@ -185,9 +178,9 @@
       "image": "shots/09-enable-ai-summaries.png",
       "caption": "Enable summaries. Your imported drafts receive concise AI context before the original article text.",
       "focus": "hotspot",
-      "zoomLevel": 1.1,
+      "zoomLevel": 1,
       "hotspot": {
-        "x": 88.5,
+        "x": 88.4,
         "y": 43.3,
         "w": 2,
         "h": 3.1
@@ -199,7 +192,7 @@
       "image": "shots/10-add-display-block.png",
       "caption": "Add the RSS Aggregator Display block. You place curated feeds inside a normal WordPress page.",
       "focus": "hotspot",
-      "zoomLevel": 1.15,
+      "zoomLevel": 1,
       "hotspot": {
         "x": 1.6,
         "y": 31.8,
