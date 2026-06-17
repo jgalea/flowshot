@@ -239,7 +239,9 @@ Personalization variables let one demo adapt per viewer without executable paylo
 }
 ```
 
-Share pages are build-time HTML files for crawlers that do not run JavaScript. Add optional top-level `description` and `poster` fields to `demo.json`, then run `flowshot share`. The generated page bakes `og:title`, `og:description`, `og:image`, and Twitter card tags into the HTML and embeds the normal player pointed at the same demo.
+Share pages are build-time HTML files for crawlers that do not run JavaScript. Add optional top-level `description` and `poster` fields to `demo.json`, then run `flowshot share`. The generated page puts the social meta block first in `<head>` for Slack's early parser, bakes the Open Graph tags (`og:title`, `og:description`, `og:image`, `og:image:width`, `og:image:height`, `og:image:alt`, `og:url`, `og:type`, `og:site_name`), includes `twitter:card=summary_large_image`, and adds Twitter title/description/image tags when values are present.
+
+Use a 1200 x 630 PNG for `poster`, keep it under 500 KB so it stays below WhatsApp's 600 KB ceiling, and keep the bottom ~120 px clear of critical text or logos because X overlays a domain pill in the bottom-left corner of large image cards.
 
 ## Theme presets and blog embeds
 

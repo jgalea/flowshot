@@ -114,10 +114,14 @@ async function cmdShare(argv) {
   }
   const out = resolve(values.out || "share.html");
   const demoUrl = publicUrl(values.base, demoPath, basename(demoPath));
-  const posterUrl = demo.poster ? publicUrl(values.base, demoPath, demo.poster) : "";
+  const posterSource = demo.poster || firstShareImage(demo);
+  const posterUrl = posterSource ? publicUrl(values.base, demoPath, posterSource) : "";
+  const shareUrl = publicUrl(values.base, out, basename(out));
   const title = demo.title || "flowshot demo";
-  const description = demo.description || "";
-  const html = renderSharePage({ title, description, posterUrl, demoUrl });
+  const description = demo.description || title;
+  const siteName = demo.siteName || hostName(shareUrl) || "flowshot";
+  const imageAlt = demo.posterAlt || title;
+  const html = renderSharePage({ title, description, posterUrl, imageAlt, shareUrl, siteName, demoUrl });
   await import("node:fs/promises").then(({ writeFile }) => writeFile(out, html));
   process.stdout.write(`Wrote ${out}\n`);
 }
@@ -188,24 +192,49 @@ function publicUrl(base, demoPath, value) {
   return value;
 }
 
-function renderSharePage({ title, description, posterUrl, demoUrl }) {
+function firstShareImage(demo) {
+  var steps = Array.isArray(demo.steps) ? demo.steps : [];
+  for (var i = 0; i < steps.length; i++) {
+    var step = steps[i] || {};
+    if (typeof step.image === "string" && step.image) return step.image;
+    if (typeof step.background === "string" && step.background) return step.background;
+    if (step.video && typeof step.video.poster === "string" && step.video.poster) return step.video.poster;
+  }
+  return "";
+}
+
+function hostName(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch (e) {
+    return "";
+  }
+}
+
+function renderSharePage({ title, description, posterUrl, imageAlt, shareUrl, siteName, demoUrl }) {
   const meta = [
-    ["property", "og:type", "website"],
     ["property", "og:title", title],
     ["property", "og:description", description],
     ["property", "og:image", posterUrl],
-    ["name", "twitter:card", posterUrl ? "summary_large_image" : "summary"],
+    ["property", "og:url", shareUrl],
+    ["property", "og:type", "website"],
+    ["property", "og:site_name", siteName],
+    ["property", "og:image:width", "1200"],
+    ["property", "og:image:height", "630"],
+    ["property", "og:image:alt", imageAlt],
+    ["name", "twitter:card", "summary_large_image"],
     ["name", "twitter:title", title],
     ["name", "twitter:description", description],
-    ["name", "twitter:image", posterUrl]
-  ].filter((item) => item[2]);
+    ["name", "twitter:image", posterUrl],
+    ["name", "twitter:image:alt", imageAlt]
+  ].filter((item) => item[2] || item[1] === "twitter:card");
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escapeHtml(title)}</title>
 ${meta.map(([kind, key, value]) => `<meta ${kind}="${escapeAttr(key)}" content="${escapeAttr(value)}">`).join("\n")}
+<title>${escapeHtml(title)}</title>
 <style>html,body{margin:0;min-height:100%;background:transparent}body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}#app{width:min(100%,1100px);margin:0 auto}</style>
 </head>
 <body>
