@@ -194,6 +194,28 @@
     return text.length > 72 ? text.slice(0, 69) + "..." : text;
   }
 
+  function isPlainObject(value) {
+    return value && typeof value === "object" && !Array.isArray(value);
+  }
+
+  function collectTemplateVars(value, out) {
+    if (typeof value === "string") {
+      value.replace(/\{\{\s*([A-Za-z0-9_-]+)\s*(?:\|[^}]*)?\s*\}\}/g, function (_match, name) {
+        out[name] = true;
+        return "";
+      });
+      return out;
+    }
+    if (Array.isArray(value)) {
+      for (var i = 0; i < value.length; i++) collectTemplateVars(value[i], out);
+      return out;
+    }
+    if (isPlainObject(value)) {
+      for (var key in value) collectTemplateVars(value[key], out);
+    }
+    return out;
+  }
+
   function prefersReducedMotion() {
     return typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
@@ -242,6 +264,16 @@
       else {
         if (demo.analytics.beacon != null && typeof demo.analytics.beacon !== "string") errors.push("analytics.beacon must be a string");
         if (demo.analytics.dataLayer != null && typeof demo.analytics.dataLayer !== "boolean") errors.push("analytics.dataLayer must be a boolean");
+      }
+    }
+    if (demo.variables != null) {
+      if (!isPlainObject(demo.variables)) errors.push("variables must be an object");
+      else {
+        for (var key in demo.variables) {
+          if (typeof demo.variables[key] !== "string" && typeof demo.variables[key] !== "number" && typeof demo.variables[key] !== "boolean") {
+            errors.push("variables." + key + " must be a string, number, or boolean");
+          }
+        }
       }
     }
     validateChapters(demo, demo.steps.length, errors);
@@ -486,6 +518,10 @@
     this._suppressPersistSave = false;
     this._captionResizeTimer = null;
     this._onViewportChange = null;
+    this._vars = {};
+    this._urlVars = {};
+    this._urlVariableNames = [];
+    this._warnedMissingVars = {};
     this._analytics = { disabled: false, beacon: "", dataLayer: false, attribution: {}, furthestIndex: 0, complete: false, lastChapter: "", dropped: false };
     injectCSS(container.ownerDocument || document);
 
@@ -510,6 +546,7 @@
     var errors = validateDemoDocument(this.demo);
     if (errors.length) { this._showFallback("Invalid demo: " + errors.join("; ")); return; }
     this.stepIds = normalizeStepIds(this.steps);
+    this._setupVariables();
     this._setupDeepLink();
     this._setupPersistence();
     this._setupAnalytics();
@@ -539,7 +576,7 @@
   Flowshot.prototype._build = function () {
     var d = this.demo;
     var root = el("div", "fs-root" + (this.opts.fit ? " is-fit" : ""), { tabindex: "0", role: "group", "aria-roledescription": "interactive demo" });
-    if (d.title) root.setAttribute("aria-label", d.title);
+    if (d.title) root.setAttribute("aria-label", this._text(d.title));
     applyTheme(root, d.theme, this.opts);
 
     var stage = el("div", "fs-stage");
@@ -687,7 +724,7 @@
       dom.img.style.display = "block";
       dom.img.className = "fs-img";
       dom.img.src = resolveImage(step.image, this.baseUrl);
-      dom.img.alt = step.caption || ("Step " + (i + 1));
+      dom.img.alt = this._text(step.caption) || ("Step " + (i + 1));
     }
 
     if (isMediaStep(step) && step.hotspot) {
@@ -697,7 +734,7 @@
       dom.hotspot.style.top = clampPct(h.y) + "%";
       dom.hotspot.style.width = clampPct(h.w) + "%";
       dom.hotspot.style.height = clampPct(h.h) + "%";
-      dom.hotspot.setAttribute("aria-label", step.caption || "Next step");
+      dom.hotspot.setAttribute("aria-label", this._text(step.caption) || "Next step");
     } else {
       dom.hotspot.style.display = "none";
     }
@@ -752,11 +789,11 @@
 
     var inner = el("div", "fs-card-inner");
     var title = el("h2", "fs-card-title");
-    title.textContent = step.title || "";
+    title.textContent = this._text(step.title);
     inner.appendChild(title);
     if (step.subtitle) {
       var subtitle = el("p", "fs-card-subtitle");
-      subtitle.textContent = step.subtitle;
+      subtitle.textContent = this._text(step.subtitle);
       inner.appendChild(subtitle);
     }
     if (Array.isArray(step.buttons) && step.buttons.length) {
@@ -783,11 +820,11 @@
 
     var inner = el("div", "fs-card-inner");
     var title = el("h2", "fs-card-title");
-    title.textContent = step.title || "";
+    title.textContent = this._text(step.title);
     inner.appendChild(title);
     if (step.subtitle) {
       var subtitle = el("p", "fs-card-subtitle");
-      subtitle.textContent = step.subtitle;
+      subtitle.textContent = this._text(step.subtitle);
       inner.appendChild(subtitle);
     }
     var form = el("form", "fs-form", { novalidate: "" });
@@ -795,7 +832,7 @@
     var fields = Array.isArray(step.fields) ? step.fields : [];
     for (var i = 0; i < fields.length; i++) this._appendFormField(form, fields[i]);
     var submit = el("button", "fs-card-btn", { type: "submit" });
-    submit.textContent = (step.submit && step.submit.text) || "Submit";
+    submit.textContent = this._text(step.submit && step.submit.text) || "Submit";
     var status = el("div", "fs-form-status", { id: "fs-form-status-" + this.index, role: "status", "aria-live": "polite" });
     form.appendChild(submit);
     form.appendChild(status);
@@ -812,11 +849,11 @@
     var wrap = el("div", "fs-field");
     var id = "fs-field-" + this.index + "-" + field.name;
     var label = el("label", "", { for: id });
-    label.textContent = field.label || field.name;
+    label.textContent = this._text(field.label) || field.name;
     var input = el("input", "", { id: id, name: field.name, type: field.type || "text" });
     input.name = field.name;
     input.type = field.type || "text";
-    input.setAttribute("data-label", field.label || field.name);
+    input.setAttribute("data-label", this._text(field.label) || field.name);
     input.value = "";
     if (field.required) {
       input.required = true;
@@ -928,7 +965,7 @@
     video.controls = step.controls === true || reduced;
     video.autoplay = step.autoplay !== false && !reduced;
     this._renderTracks(video, opts.tracks);
-    this._renderTranscript(opts.transcript);
+    this._renderTranscript(this._text(opts.transcript));
     if (video.autoplay) {
       var play = video.play();
       if (play && play.catch) play.catch(function () {});
@@ -976,7 +1013,7 @@
     var self = this;
     spec = spec || {};
     var button = el("button", "fs-card-btn", { type: "button" });
-    button.textContent = spec.text || "Continue";
+    button.textContent = this._text(spec.text) || "Continue";
     var targetError = validateGoToTarget(spec.goTo, this.demo);
     if (targetError) {
       button.disabled = true;
@@ -1141,6 +1178,47 @@
     if (this.dom && this.dom.resume) this.dom.resume.setAttribute("hidden", "");
   };
 
+  Flowshot.prototype._setupVariables = function () {
+    var vars = {};
+    var defaults = isPlainObject(this.demo.variables) ? this.demo.variables : {};
+    for (var key in defaults) vars[key] = String(defaults[key]);
+    try {
+      var params = new URLSearchParams((window.location && window.location.search) || "");
+      var self = this;
+      if (params.forEach) params.forEach(function (value, key) {
+        vars[key] = String(value);
+        self._urlVars[key] = true;
+      });
+    } catch (e) {}
+    this._vars = vars;
+    var tokenNames = collectTemplateVars(this.demo, {});
+    this._urlVariableNames = [];
+    for (var name in tokenNames) {
+      if (this._urlVars[name]) this._urlVariableNames.push(name);
+    }
+    this._urlVariableNames.sort();
+  };
+
+  Flowshot.prototype._text = function (text) {
+    if (text == null) return "";
+    var self = this;
+    return String(text).replace(/\{\{\s*([A-Za-z0-9_-]+)\s*(?:\|\s*([^}]*?))?\s*\}\}/g, function (_match, name, fallback) {
+      if (Object.prototype.hasOwnProperty.call(self._vars, name)) {
+        return self._vars[name];
+      }
+      if (fallback != null) return fallback;
+      if (!self._warnedMissingVars[name]) {
+        self._warnedMissingVars[name] = true;
+        if (typeof console !== "undefined" && console.warn) console.warn("flowshot: missing variable " + name);
+      }
+      return "";
+    });
+  };
+
+  Flowshot.prototype._stepLabel = function (step, index) {
+    return this._text(stepLabel(step, index));
+  };
+
   Flowshot.prototype._parseDeepLinkHash = function () {
     var hash = window.location && window.location.hash ? window.location.hash : "";
     var match = hash.match(/^#flowshot-(step|chapter)-(.+)$/);
@@ -1158,14 +1236,14 @@
   };
 
   Flowshot.prototype._stepControlLabel = function (index) {
-    return "Go to step " + (index + 1) + ": " + trimText(stepLabel(this.steps[index], index), "Step " + (index + 1));
+    return "Go to step " + (index + 1) + ": " + trimText(this._stepLabel(this.steps[index], index), "Step " + (index + 1));
   };
 
   Flowshot.prototype._currentChapterTitle = function () {
     var id = this._currentChapterId();
     var chapters = this.demo && Array.isArray(this.demo.chapters) ? this.demo.chapters : [];
     for (var i = 0; i < chapters.length; i++) {
-      if (chapters[i] && chapters[i].id === id) return chapters[i].title || chapters[i].id;
+      if (chapters[i] && chapters[i].id === id) return this._text(chapters[i].title) || chapters[i].id;
     }
     return "";
   };
@@ -1173,7 +1251,7 @@
   Flowshot.prototype._announceStep = function () {
     if (!this.dom || !this.dom.live) return;
     var step = this.steps[this.index];
-    var parts = ["Step " + (this.index + 1) + " of " + this.steps.length, trimText(stepLabel(step, this.index), "")];
+    var parts = ["Step " + (this.index + 1) + " of " + this.steps.length, trimText(this._stepLabel(step, this.index), "")];
     var chapter = this._currentChapterTitle();
     if (chapter) parts.push("Chapter " + chapter);
     this.dom.live.textContent = parts.filter(Boolean).join(". ");
@@ -1189,7 +1267,7 @@
     for (var i = 0; i < chapters.length; i++) {
       (function (chapter) {
         var button = el("button", "", { type: "button", role: "menuitem", tabindex: "-1" });
-        button.textContent = chapter.title;
+        button.textContent = self._text(chapter.title);
         button.addEventListener("click", function () {
           self._closeChapterMenu(true);
           self.goTo(chapter.start);
@@ -1284,11 +1362,11 @@
     cap.textContent = "";
     if (!step.caption && !step.cta) { cap.style.display = "none"; return; }
     cap.style.display = "block";
-    if (step.caption) cap.appendChild(document.createTextNode(step.caption));
+    if (step.caption) cap.appendChild(document.createTextNode(this._text(step.caption)));
     if (step.cta && step.cta.url) {
       var safe = isSafeUrl(step.cta.url);
       var a = safe ? el("a", "fs-cta", { href: step.cta.url, target: "_blank", rel: "noopener noreferrer" }) : el("span", "fs-cta");
-      a.textContent = step.cta.text || "Learn more";
+      a.textContent = this._text(step.cta.text) || "Learn more";
       if (safe) {
         var self = this;
         a.addEventListener("click", function () {
@@ -1448,6 +1526,7 @@
     var fullPayload = payload || {};
     fullPayload.title = this.demo.title || "";
     fullPayload.attribution = this._analytics.attribution || {};
+    fullPayload.variables = { fromUrl: this._urlVariableNames.slice() };
     if (typeof this.opts.onEvent === "function") this.opts.onEvent(type, fullPayload);
     if (this._analytics.dataLayer && window.dataLayer && window.dataLayer.push) {
       window.dataLayer.push({ event: "flowshot_" + type, flowshot: { type: type, payload: fullPayload } });

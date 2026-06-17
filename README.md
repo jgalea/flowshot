@@ -194,6 +194,17 @@ Script embeds leave the host page hash alone by default. Opt in with `data-deepl
 
 Progress persistence is also opt-in. Add `data-persist-progress` or `{ persistProgress: true }` to store only the current step index/id in `localStorage`. On return, flowshot shows a small "Resume" / "Restart" prompt instead of silently jumping. Form field values are never persisted.
 
+Personalization variables let one demo adapt per viewer without executable payloads. Add defaults at the top level, then use `{{name}}` or `{{name|Fallback text}}` in text fields such as captions, card titles/subtitles, button text, CTA text, form labels, and transcripts. URL query params override defaults, so `/flowshot/player.html?demo=/demo.json&company=Acme` can render `{{company}}` as `Acme`. Substitution is plain string replacement and still renders through `textContent`, so HTML-looking values display as text instead of markup. Analytics payloads include only the variable names resolved from the URL, never their values.
+
+```json
+{
+  "variables": { "company": "your team" },
+  "steps": [
+    { "image": "shots/01.png", "caption": "Welcome, {{company|there}}." }
+  ]
+}
+```
+
 ## Theme presets and blog embeds
 
 Use `demo.theme.preset` or `data-preset` for brand-ready embeds:

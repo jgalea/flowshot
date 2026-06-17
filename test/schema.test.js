@@ -151,6 +151,12 @@ test("demo analytics beacon must be a string", () => {
   assert.ok(errors.some((e) => e.includes("analytics.dataLayer")));
 });
 
+test("demo variables must be scalar defaults", () => {
+  assert.deepEqual(validateDemo({ variables: { company: "Acme", count: 3, enabled: true }, steps: [{ image: "shots/01.png" }] }), []);
+  const errors = validateDemo({ variables: { company: { name: "Acme" } }, steps: [{ image: "shots/01.png" }] });
+  assert.ok(errors.some((e) => e.includes("variables.company")));
+});
+
 test("demo step missing image fails", () => {
   const errors = validateDemo({ steps: [{ caption: "x" }] });
   assert.ok(errors.some((e) => e.includes("image")));

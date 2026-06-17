@@ -179,6 +179,44 @@ test("player allowlists cta url schemes before rendering anchors", async () => {
   assert.equal(safe.getAttribute("href"), "https://example.com");
 });
 
+test("player personalizes text from URL params, defaults, and fallbacks without HTML injection", async () => {
+  const unsafe = "<img src=x onerror=alert(1)>";
+  const env = await loadPlayer({ search: "?company=URLCo&name=" + encodeURIComponent(unsafe) });
+  const events = [];
+  const player = new env.Flowshot(env.container, {
+    title: "Demo for {{company}}",
+    variables: { company: "DefaultCo", role: "Admin" },
+    steps: [
+      {
+        type: "card",
+        title: "Hi {{name}}",
+        subtitle: "Company {{company}}, role {{role}}, missing {{missing|Fallback text}}.",
+        buttons: [{ text: "Open {{company}}", goTo: 1 }]
+      },
+      {
+        image: "shots/01.png",
+        caption: "Welcome, {{name}} at {{company}}.",
+        cta: { text: "Visit {{missing|site}}", url: "https://example.com" }
+      }
+    ]
+  }, {
+    onEvent: (type, payload) => events.push({ type, payload })
+  });
+
+  assert.match(player.dom.root.getAttribute("aria-label"), /URLCo/);
+  assert.match(collectText(player.dom.card), /Hi <img src=x onerror=alert\(1\)>/);
+  assert.match(collectText(player.dom.card), /Company URLCo, role Admin, missing Fallback text/);
+  assert.equal(findTag(player.dom.card, "img"), null);
+  assert.deepEqual(Array.from(events[0].payload.variables.fromUrl), ["company", "name"]);
+  assert.equal(JSON.stringify(events[0].payload).includes(unsafe), false);
+  assert.equal(JSON.stringify(events[0].payload).includes("URLCo"), false);
+
+  findButton(player.dom.card, "Open URLCo").click();
+  assert.match(collectText(player.dom.caption), /Welcome, <img src=x onerror=alert\(1\)> at URLCo/);
+  assert.equal(findTag(player.dom.caption, "img"), null);
+  assert.equal(findTag(player.dom.caption, "a").textContent, "Visit site");
+});
+
 test("player disables invalid branch buttons without blanking the demo", async () => {
   const env = await loadPlayer();
   const events = [];

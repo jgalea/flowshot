@@ -81,6 +81,17 @@ export function validateDemo(demo) {
       if (demo.analytics.dataLayer != null && typeof demo.analytics.dataLayer !== "boolean") errors.push("analytics.dataLayer must be a boolean");
     }
   }
+  if (demo.variables != null) {
+    if (!demo.variables || typeof demo.variables !== "object" || Array.isArray(demo.variables)) {
+      errors.push("variables must be an object");
+    } else {
+      Object.entries(demo.variables).forEach(([key, value]) => {
+        if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") {
+          errors.push(`variables.${key} must be a string, number, or boolean`);
+        }
+      });
+    }
+  }
   validateChapters(demo, demo.steps.length, errors);
   demo.steps.forEach((step, i) => {
     const at = `steps[${i}]`;
