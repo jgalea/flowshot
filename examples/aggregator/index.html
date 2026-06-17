@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WP RSS Aggregator interactive demo</title>
+<style>
+  :root {
+    color-scheme: light;
+    --agg-green: #3D6B5E;
+    --agg-coral: #E8836B;
+    --agg-cream: #FAF6F3;
+    --agg-ink: #2D3B35;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--agg-ink);
+    background: linear-gradient(180deg, #fff 0%, var(--agg-cream) 100%);
+  }
+
+  .page {
+    width: min(1120px, 100%);
+    margin: 0 auto;
+    padding: 40px 20px 72px;
+  }
+
+  .eyebrow {
+    margin: 0 0 8px;
+    color: var(--agg-green);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    max-width: 760px;
+    margin: 0 0 10px;
+    font-size: clamp(30px, 4vw, 48px);
+    line-height: 1.05;
+    letter-spacing: 0;
+  }
+
+  .lead {
+    max-width: 740px;
+    margin: 0 0 28px;
+    color: #52665e;
+    font-size: 18px;
+    line-height: 1.55;
+  }
+
+  .demo-shell {
+    overflow: hidden;
+    border: 1px solid rgba(61, 107, 94, .16);
+    border-radius: 10px;
+    box-shadow: 0 24px 60px rgba(45, 59, 53, .14);
+    background: #fff;
+  }
+
+  .foot {
+    margin: 18px 0 0;
+    color: #6a7b74;
+    font-size: 14px;
+  }
+
+  a { color: var(--agg-green); }
+
+  @media (max-width: 640px) {
+    .page { padding: 24px 12px 48px; }
+    .lead { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <p class="eyebrow">WP RSS Aggregator demo</p>
+  <h1>See curated WordPress content publish itself.</h1>
+  <p class="lead">A click-through walkthrough of feed sources, feed-to-post automation, AI cleanup, and a live display.</p>
+  <div class="demo-shell">
+    <div data-flowshot="demo.json" data-preset="aggregator"></div>
+  </div>
+  <p class="foot">Placeholder frames are labeled for replacement with real wp-env captures.</p>
+</main>
+<script src="../../player/flowshot.js"></script>
+</body>
+</html>

@@ -1,0 +1,226 @@
+{
+  "title": "WP RSS Aggregator autopilot content demo",
+  "description": "An interactive WP RSS Aggregator demo showing a live curated display, feed source setup, feed-to-post automation, AI cleanup, and front-end publishing.",
+  "poster": "shots/01-outcome.png",
+  "posterAlt": "WP RSS Aggregator demo showing a curated industry content display",
+  "siteName": "WP RSS Aggregator",
+  "size": {
+    "width": 1280,
+    "height": 800
+  },
+  "generator": "flowshot",
+  "theme": {
+    "preset": "aggregator"
+  },
+  "chapters": [
+    {
+      "id": "outcome",
+      "title": "Outcome",
+      "start": 0
+    },
+    {
+      "id": "sources",
+      "title": "Add a source",
+      "start": 2
+    },
+    {
+      "id": "automation",
+      "title": "Automate posts",
+      "start": 5
+    },
+    {
+      "id": "ai",
+      "title": "Improve with AI",
+      "start": 7
+    },
+    {
+      "id": "display",
+      "title": "Show the feed",
+      "start": 9
+    }
+  ],
+  "steps": [
+    {
+      "id": "outcome-hook",
+      "type": "card",
+      "title": "Your WordPress site, publishing on autopilot",
+      "subtitle": "This site pulls in, rewrites, and publishes industry content on autopilot. Here's how, in about 2 minutes.",
+      "background": "shots/01-outcome.png",
+      "blur": "light",
+      "buttons": [
+        {
+          "text": "Show me how",
+          "goTo": "next"
+        }
+      ],
+      "chapter": "outcome"
+    },
+    {
+      "id": "chapter-menu",
+      "type": "card",
+      "title": "Choose your path",
+      "subtitle": "Follow the full workflow, or jump to the outcome you care about first.",
+      "background": "shots/01-outcome.png",
+      "blur": "medium",
+      "buttons": [
+        {
+          "text": "Full workflow",
+          "goTo": "next"
+        },
+        {
+          "text": "Add a source",
+          "goTo": "#sources"
+        },
+        {
+          "text": "Automate posts",
+          "goTo": "#automation"
+        },
+        {
+          "text": "Improve with AI",
+          "goTo": "#ai"
+        },
+        {
+          "text": "Show the feed",
+          "goTo": "#display"
+        }
+      ],
+      "chapter": "outcome"
+    },
+    {
+      "id": "add-new-source",
+      "image": "shots/03-add-new-source.png",
+      "caption": "Click Add New to create your first feed source. Your site starts collecting publisher content from one URL.",
+      "focus": "zoom",
+      "zoomLevel": 1.8,
+      "hotspot": {
+        "x": 80.5,
+        "y": 14,
+        "w": 11,
+        "h": 6.5
+      },
+      "chapter": "sources"
+    },
+    {
+      "id": "paste-feed-url",
+      "image": "shots/04-paste-feed-url.png",
+      "caption": "Paste the RSS feed URL. You connect a trusted publisher without writing code or touching imports.",
+      "focus": "zoom",
+      "zoomLevel": 1.9,
+      "hotspot": {
+        "x": 30,
+        "y": 29.5,
+        "w": 43,
+        "h": 7
+      },
+      "cta": {
+        "text": "Get the plugin",
+        "url": "https://www.wprssaggregator.com/pricing/"
+      },
+      "chapter": "sources"
+    },
+    {
+      "id": "validate-feed",
+      "image": "shots/05-validate-feed.png",
+      "caption": "Click Validate Feed to confirm WP RSS Aggregator can read the source before you publish it.",
+      "focus": "zoom",
+      "zoomLevel": 1.9,
+      "hotspot": {
+        "x": 75,
+        "y": 30,
+        "w": 13,
+        "h": 6.5
+      },
+      "chapter": "sources"
+    },
+    {
+      "id": "select-feed-to-post",
+      "image": "shots/06-select-feed-to-post.png",
+      "caption": "Select Feed to Post so new items become WordPress posts automatically, not just imported feed items.",
+      "focus": "zoom",
+      "zoomLevel": 1.8,
+      "hotspot": {
+        "x": 25,
+        "y": 41,
+        "w": 18,
+        "h": 8
+      },
+      "chapter": "automation"
+    },
+    {
+      "id": "choose-post-rules",
+      "image": "shots/07-choose-post-rules.png",
+      "caption": "Choose the post status and category. You control exactly how imported content enters your editorial workflow.",
+      "focus": "zoom",
+      "zoomLevel": 1.75,
+      "hotspot": {
+        "x": 67,
+        "y": 69,
+        "w": 15,
+        "h": 7
+      },
+      "cta": {
+        "text": "See pricing",
+        "url": "https://www.wprssaggregator.com/pricing/"
+      },
+      "chapter": "automation"
+    },
+    {
+      "id": "open-ai-settings",
+      "image": "shots/08-open-ai-settings.png",
+      "caption": "Open AI Settings to rewrite titles, summarize articles, or clean imported excerpts before they reach readers.",
+      "focus": "zoom",
+      "zoomLevel": 1.8,
+      "hotspot": {
+        "x": 25,
+        "y": 50,
+        "w": 15,
+        "h": 7.5
+      },
+      "chapter": "ai"
+    },
+    {
+      "id": "enable-ai-summaries",
+      "image": "shots/09-enable-ai-summaries.png",
+      "caption": "Enable summaries so each imported item gets a concise intro. You keep feeds useful instead of overwhelming.",
+      "focus": "zoom",
+      "zoomLevel": 1.9,
+      "hotspot": {
+        "x": 65,
+        "y": 35,
+        "w": 10,
+        "h": 6
+      },
+      "chapter": "ai"
+    },
+    {
+      "id": "add-display-block",
+      "image": "shots/10-add-display-block.png",
+      "caption": "Add the Aggregator display block. You place curated feed content where visitors already read.",
+      "focus": "zoom",
+      "zoomLevel": 1.85,
+      "hotspot": {
+        "x": 57,
+        "y": 38,
+        "w": 25,
+        "h": 8
+      },
+      "chapter": "display"
+    },
+    {
+      "id": "preview-live-display",
+      "image": "shots/11-preview-live-display.png",
+      "caption": "Preview the display. Your site now imports, improves, publishes, and showcases fresh content from one workflow.",
+      "focus": "zoom",
+      "zoomLevel": 1.35,
+      "focusPoint": {
+        "x": 52,
+        "y": 54
+      },
+      "cta": {
+        "text": "Get WP RSS Aggregator",
+        "url": "https://www.wprssaggregator.com/pricing/"
+      },
+      "chapter": "display"
+    }
+  ]
+}
