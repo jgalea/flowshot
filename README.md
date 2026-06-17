@@ -16,6 +16,8 @@ Three independent pieces:
 
 The output is a folder of PNGs plus one `demo.json`. Drop it on GitHub Pages, Netlify, Cloudflare, an S3 bucket, or your CMS uploads. The player resolves everything relative to that folder.
 
+The player reserves the demo frame with the declared `size` before media loads, preloads the next image/poster for snappy navigation, and keeps video clips lazy with native metadata loading.
+
 ## Install
 
 ```

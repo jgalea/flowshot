@@ -189,6 +189,7 @@
     this.index = 0;
     this.demo = null;
     this.baseUrl = "";
+    this._preloaded = {};
     this._analytics = { disabled: false, beacon: "", furthestIndex: 0, complete: false, lastChapter: "", dropped: false };
     injectCSS(container.ownerDocument || document);
 
@@ -225,7 +226,7 @@
     applyTheme(root, d.theme, this.opts);
 
     var stage = el("div", "fs-stage");
-    if (d.size && d.size.width && d.size.height && !this.opts.fit) {
+    if (d.size && d.size.width && d.size.height) {
       stage.style.aspectRatio = d.size.width + " / " + d.size.height;
     }
     var img = el("img", "fs-img", { alt: "" });
@@ -353,6 +354,7 @@
     for (var k = 0; k < dotEls.length; k++) dotEls[k].classList.toggle("is-on", k === i);
     this._updateChapters();
     this._trackStepView(i, step);
+    this._preloadStep(i + 1);
 
     if (typeof this.opts.onStep === "function") this.opts.onStep(i, step);
   };
@@ -407,6 +409,7 @@
     video.src = resolveImage(opts.src, this.baseUrl);
     if (opts.poster) video.poster = resolveImage(opts.poster, this.baseUrl);
     else video.removeAttribute("poster");
+    video.preload = "metadata";
     video.muted = step.muted !== false;
     video.loop = step.loop === true;
     video.controls = step.controls === true || reduced;
@@ -441,6 +444,21 @@
     video.removeAttribute("src");
     video.load();
     video.style.display = "none";
+  };
+
+  Flowshot.prototype._preloadStep = function (index) {
+    if (index < 0 || index >= this.steps.length || typeof Image === "undefined") return;
+    var step = this.steps[index];
+    var src = "";
+    if (stepType(step) === "shot") src = step.image;
+    else if (stepType(step) === "card") src = step.background || "";
+    else if (stepType(step) === "video" && step.video) src = step.video.poster || "";
+    if (!src) return;
+    var url = resolveImage(src, this.baseUrl);
+    if (this._preloaded[url]) return;
+    var img = new Image();
+    img.src = url;
+    this._preloaded[url] = img;
   };
 
   Flowshot.prototype._resolveGoTo = function (target) {
