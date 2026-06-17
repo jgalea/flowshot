@@ -44,8 +44,23 @@ test("player emits analytics events through onEvent", async () => {
   assert.equal(events.at(-1).payload.url, "https://example.com");
 
   env.window.dispatchEvent({ type: "pagehide" });
+  assert.equal(events.at(-1).type, "cta_click");
+  assert.equal(events.some((event) => event.type === "dropoff"), false);
+});
+
+test("player emits dropoff only before completion", async () => {
+  const env = await loadPlayer();
+  const events = [];
+  new env.Flowshot(env.container, {
+    title: "Dropoff demo",
+    steps: [{ image: "shots/01.png" }, { image: "shots/02.png" }, { image: "shots/03.png" }]
+  }, {
+    onEvent: (type, payload) => events.push({ type, payload })
+  });
+
+  env.window.dispatchEvent({ type: "pagehide" });
   assert.equal(events.at(-1).type, "dropoff");
-  assert.equal(events.at(-1).payload.furthestIndex, 2);
+  assert.equal(events.at(-1).payload.furthestIndex, 0);
 });
 
 test("player analytics can be disabled", async () => {

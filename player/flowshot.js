@@ -1482,7 +1482,7 @@
   };
 
   Flowshot.prototype._sendDropoff = function () {
-    if (this._analytics.dropped) return;
+    if (this._analytics.dropped || this._analytics.complete) return;
     this._analytics.dropped = true;
     this._emitEvent("dropoff", { furthestIndex: this._analytics.furthestIndex });
   };
