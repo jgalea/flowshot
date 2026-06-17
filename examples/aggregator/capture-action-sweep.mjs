@@ -77,6 +77,11 @@ async function cleanFrame(frame) {
         "*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}",
         "html,body,*{scrollbar-width:none!important}",
         "*{caret-color:transparent!important}",
+        "[class*='grid-cols']{display:flex!important;flex-direction:column!important;gap:0!important}",
+        "[class*='grid-cols']>div{min-height:0!important;border-width:0!important;border-bottom:1px solid #e0e0e0!important;border-radius:0!important}",
+        "[class*='grid-cols']>div>div:first-child{display:none!important}",
+        "[class*='grid-cols'] article{padding:14px 18px!important;gap:4px!important;min-height:0!important}",
+        "[class*='grid-cols'] header{height:auto!important}",
       ].join("\n");
       document.documentElement.appendChild(style);
     }
@@ -98,6 +103,23 @@ async function cleanFrame(frame) {
       if (text.includes("Guardian AI") && !text.includes("OpenAI Product Updates") && rect.height < 220) {
         el.style.display = "none";
       }
+      if (terms.some((term) => text.includes(term)) && rect.x > 560 && rect.height < 90 && rect.width > 180) {
+        el.style.display = "none";
+      }
+    });
+
+    document.querySelectorAll("a, header, article, div").forEach((el) => {
+      const text = el.textContent?.replace(/\s+/g, " ").trim() || "";
+      if (!terms.some((term) => text.includes(term))) return;
+      let row = el;
+      for (let i = 0; i < 5 && row?.parentElement; i += 1) {
+        const rect = row.getBoundingClientRect();
+        if (rect.x > 340 && rect.width > 180 && rect.height > 24 && rect.height < 280) {
+          row.style.display = "none";
+          break;
+        }
+        row = row.parentElement;
+      }
     });
 
     document.querySelectorAll("div, span, p").forEach((el) => {
@@ -111,25 +133,107 @@ async function cleanFrame(frame) {
   }, forbiddenTerms);
 }
 
+async function focusSettingsPanel(frame) {
+  await cleanFrame(frame);
+  await frame.locator("body").evaluate(() => {
+    let style = document.getElementById("flowshot-focused-settings");
+    if (!style) {
+      style = document.createElement("style");
+      style.id = "flowshot-focused-settings";
+      style.textContent = [
+        "body > div > div > div > div:nth-child(2){justify-content:center!important;background:#fff!important;overflow:hidden!important}",
+        "body > div > div > div > div:nth-child(2) > div:first-child{display:none!important}",
+        "body > div > div > div > div:nth-child(2) > div:nth-child(2){flex:0 0 1020px!important;width:1020px!important;max-width:1020px!important;margin:0 auto!important;border-left:1px solid #e3e7e5!important;border-right:1px solid #e3e7e5!important;background:#fff!important}",
+        "body > div > div > div > div:nth-child(2) > div:nth-child(2) > div{width:100%!important;max-width:100%!important}",
+        "body > div > div > div > div:nth-child(2) > div:nth-child(2) [class*='p-8']{padding-left:48px!important;padding-right:48px!important}",
+        "body > div > div > div > div:nth-child(2) > div:nth-child(2) [class*='grid']{grid-template-columns:repeat(2,minmax(0,1fr))!important}",
+        "body > div > div > div > div:nth-child(2) > div:nth-child(2) [class*='flex-col'][class*='gap-2'], body > div > div > div > div:nth-child(2) > div:nth-child(2) label{width:100%!important;max-width:100%!important}",
+        "body > div > div > div > div:nth-child(2) > div:nth-child(2) input, body > div > div > div > div:nth-child(2) > div:nth-child(2) textarea{max-width:100%!important}",
+        "body > div > div > div > div:nth-child(2) > div:nth-child(2) button{max-width:100%!important}",
+      ].join("\n");
+      document.documentElement.appendChild(style);
+    }
+    document.activeElement?.blur();
+    window.scrollTo(0, 0);
+  });
+}
+
+async function removeSettingsFocus(frame) {
+  await frame.locator("body").evaluate(() => {
+    document.getElementById("flowshot-focused-settings")?.remove();
+    document.activeElement?.blur();
+    window.scrollTo(0, 0);
+  });
+  await cleanFrame(frame);
+}
+
 async function frameClip(frame, yOffset = 0, height = iframeAspectHeight) {
   await cleanFrame(frame);
   const rootBox = await frame.locator("body > div").first().boundingBox();
   return {
     x: rootBox.x,
     y: rootBox.y + yOffset,
-    width: rootBox.width,
+    width: 1020,
     height,
   };
 }
 
+async function centeredFrameClip(page, frame, targetBox, options = {}) {
+  await cleanFrame(frame);
+  const viewport = page.viewportSize();
+  const rootBox = await frame.locator("body > div").first().boundingBox();
+  const width = options.width || 1020;
+  const height = options.height || iframeAspectHeight;
+  const margin = 24;
+  const targetCenterX = targetBox.x + targetBox.width / 2;
+  const targetCenterY = targetBox.y + targetBox.height / 2;
+  const minX = Math.max(0, rootBox.x);
+  const maxX = Math.max(minX, viewport.width - width);
+  const minY = Math.max(0, rootBox.y);
+  const maxY = Math.max(minY, viewport.height - height);
+  let x = targetCenterX - width / 2;
+  let y = targetCenterY - height / 2;
+  x = Math.max(minX, Math.min(maxX, x));
+  y = Math.max(minY, Math.min(maxY, y));
+  return { x, y, width, height };
+}
+
 async function captureFrame(page, frame, filename, targetLocator, options = {}) {
   await page.waitForTimeout(300);
-  const clip = await frameClip(frame, options.yOffset || 0, options.height || iframeAspectHeight);
+  if (options.focusSettings) {
+    await focusSettingsPanel(frame);
+    await page.waitForTimeout(250);
+  } else if (options.clearSettingsFocus) {
+    await removeSettingsFocus(frame);
+    await page.waitForTimeout(250);
+  }
   const targetBox = await targetLocator.boundingBox();
   if (!targetBox) throw new Error(`Target not found for ${filename}`);
+  const clip = options.centered
+    ? await centeredFrameClip(page, frame, targetBox, options)
+    : await frameClip(frame, options.yOffset || 0, options.height || iframeAspectHeight);
+  if (typeof options.fixedX === "number") clip.x = options.fixedX;
+  if (typeof options.fixedY === "number") clip.y = options.fixedY;
   const hotspot = insetHotspot(pct(targetBox, clip));
   await page.screenshot({ path: resolve(outDir, filename), clip });
   return { filename, clip, targetBox, hotspot };
+}
+
+async function captureValidationStep(page, frame) {
+  await focusSettingsPanel(frame);
+  await page.waitForTimeout(250);
+  const inputBox = await frame.getByPlaceholder("https://").boundingBox();
+  if (!inputBox) throw new Error("Source link input not found for validation step");
+  const clip = { x: 419.5, y: 100, width: 1020, height: iframeAspectHeight };
+  const targetBox = {
+    x: inputBox.x + inputBox.width - 36,
+    y: inputBox.y + 8,
+    width: 24,
+    height: 24,
+  };
+  const hotspot = insetHotspot(pct(targetBox, clip));
+  await page.screenshot({ path: resolve(outDir, "05-validate-feed.png"), clip });
+  return { filename: "05-validate-feed.png", clip, targetBox, hotspot };
 }
 
 async function gotoSourceEdit(page, frame) {
@@ -206,13 +310,21 @@ async function captureEditorStep(page) {
       "*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}",
       "html,body,*{scrollbar-width:none!important}",
       ".components-spinner{display:none!important}",
+      ".interface-interface-skeleton__sidebar{display:none!important}",
+      ".interface-interface-skeleton__content{display:none!important}",
+      ".interface-interface-skeleton__body{justify-content:flex-start!important;background:#f6f7f7!important}",
+      ".interface-interface-skeleton__secondary-sidebar{flex:0 0 1020px!important;width:1020px!important;max-width:1020px!important;background:#fff!important;box-shadow:16px 0 30px rgba(30,41,59,.05)!important}",
+      ".block-editor-block-types-list{display:block!important}",
+      ".block-editor-block-types-list__list-item{width:360px!important;max-width:360px!important;margin:34px auto 0!important}",
+      ".block-editor-block-types-list__item{width:360px!important;max-width:360px!important;min-height:150px!important;padding:26px 22px!important}",
+      ".block-editor-block-types-list__item-title{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.2!important}",
     ].join("\n"),
   });
   await page.waitForTimeout(1300);
 
   const skeleton = page.locator(".interface-interface-skeleton").first();
   const skeletonBox = await skeleton.boundingBox();
-  const clip = { x: skeletonBox.x, y: skeletonBox.y, width: skeletonBox.width, height: editorHeight };
+  const clip = { x: skeletonBox.x, y: skeletonBox.y, width: 1020, height: editorHeight };
   const target = page.getByRole("option", { name: /RSS Aggregator Display/i }).first();
   const targetBox = await target.boundingBox();
   const hotspot = insetHotspot(pct(targetBox, clip));
@@ -227,6 +339,12 @@ function updateDemo(updates) {
   if (byId["paste-feed-url"]) {
     byId["paste-feed-url"].caption = "Paste a trusted RSS feed. You can preview fresh source items before saving.";
   }
+  if (byId["choose-post-rules"]) {
+    byId["choose-post-rules"].caption = "Choose Draft status. Imported posts stay in your editorial review flow before publishing.";
+  }
+  if (byId["validate-feed"]) {
+    byId["validate-feed"].caption = "Confirm the green check. The source is readable before you import items.";
+  }
 
   const map = {
     "03-add-new-source.png": "add-new-source",
@@ -235,6 +353,7 @@ function updateDemo(updates) {
     "06-select-feed-to-post.png": "select-feed-to-post",
     "07-choose-post-rules.png": "choose-post-rules",
     "08-open-ai-settings.png": "open-ai-settings",
+    "09-enable-ai-summaries.png": "enable-ai-summaries",
     "10-add-display-block.png": "add-display-block",
   };
 
@@ -249,8 +368,9 @@ function updateDemo(updates) {
     "paste-feed-url": 1.15,
     "validate-feed": 1.2,
     "select-feed-to-post": 1.15,
-    "choose-post-rules": 1.2,
+    "choose-post-rules": 1.1,
     "open-ai-settings": 1.15,
+    "enable-ai-summaries": 1.1,
     "add-display-block": 1.15,
   };
   for (const [id, zoom] of Object.entries(zooms)) {
@@ -263,7 +383,7 @@ function updateDemo(updates) {
 async function main() {
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({
-    viewport: { width: 1180, height: 1200 },
+    viewport: { width: 1700, height: 1200 },
     deviceScaleFactor: dpr,
   });
   page.on("dialog", (dialog) => dialog.accept());
@@ -280,17 +400,18 @@ async function main() {
   await gotoSourceEdit(page, frame);
   await frame.getByRole("button", { name: /^Details$/ }).click().catch(() => {});
   await page.waitForTimeout(600);
-  updates.push(await captureFrame(page, frame, "04-paste-feed-url.png", frame.getByPlaceholder("https://")));
-  updates.push(await captureFrame(page, frame, "05-validate-feed.png", frame.getByRole("button", { name: /^Update$/ }).first()));
+  updates.push(await captureFrame(page, frame, "04-paste-feed-url.png", frame.getByPlaceholder("https://"), { centered: true, focusSettings: true }));
+  updates.push(await captureValidationStep(page, frame));
 
   const curateCheckbox = frame.locator("input[type='checkbox']").first();
   await curateCheckbox.uncheck().catch(() => {});
   await page.waitForTimeout(300);
-  updates.push(await captureFrame(page, frame, "06-select-feed-to-post.png", curateCheckbox));
+  updates.push(await captureFrame(page, frame, "06-select-feed-to-post.png", curateCheckbox, { centered: true, focusSettings: true, fixedX: 419.5 }));
 
   await curateCheckbox.check().catch(() => {});
   await page.waitForTimeout(500);
-  updates.push(await captureFrame(page, frame, "07-choose-post-rules.png", frame.getByRole("button", { name: /^Update$/ }).first()));
+  const draftStatusButton = frame.getByText(/^Draft$/).first().locator("xpath=ancestor::button[1]");
+  updates.push(await captureFrame(page, frame, "07-choose-post-rules.png", draftStatusButton, { centered: true, focusSettings: true }));
 
   await frame.getByRole("button", { name: /^Advanced$/ }).click();
   await page.waitForTimeout(800);
@@ -303,7 +424,12 @@ async function main() {
     document.activeElement?.blur();
   });
   await page.waitForTimeout(500);
-  updates.push(await captureFrame(page, frame, "08-open-ai-settings.png", frame.getByRole("button", { name: /^AI Summaries$/ }).first()));
+  updates.push(await captureFrame(page, frame, "08-open-ai-settings.png", frame.getByRole("button", { name: /^AI Summaries$/ }).first(), { centered: true, focusSettings: true, fixedX: 419.5 }));
+
+  await frame.getByRole("button", { name: /^AI Summaries$/ }).first().click();
+  await page.waitForTimeout(700);
+  await maybeCloseSinglePostModal(frame);
+  updates.push(await captureFrame(page, frame, "09-enable-ai-summaries.png", frame.locator("input[type='checkbox']").first(), { centered: true, focusSettings: true, fixedX: 419.5 }));
 
   updates.push(await captureEditorStep(page));
   updates.push(await captureStep12(page));

@@ -92,7 +92,7 @@ async function capture() {
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({
     viewport: { width: 1180, height: 738 },
-    deviceScaleFactor: 2,
+    deviceScaleFactor: 3,
   });
 
   await login(page);

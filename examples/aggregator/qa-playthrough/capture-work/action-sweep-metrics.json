@@ -25,62 +25,62 @@
     {
       "filename": "04-paste-feed-url.png",
       "clip": {
-        "x": 160,
+        "x": 419.5,
         "y": 32,
         "width": 1020,
         "height": 638
       },
       "targetBox": {
-        "x": 862,
+        "x": 469,
         "y": 247,
-        "width": 285,
+        "width": 921,
         "height": 40
       },
       "hotspot": {
-        "x": 68.8,
+        "x": 4.9,
         "y": 33.7,
-        "w": 27.9,
+        "w": 90.3,
         "h": 6.3
       }
     },
     {
       "filename": "05-validate-feed.png",
       "clip": {
-        "x": 160,
-        "y": 32,
+        "x": 419.5,
+        "y": 100,
         "width": 1020,
         "height": 638
       },
       "targetBox": {
-        "x": 1009.71875,
-        "y": 47.5,
-        "width": 98.28125,
-        "height": 36
+        "x": 1354,
+        "y": 255,
+        "width": 24,
+        "height": 24
       },
       "hotspot": {
-        "x": 83.3,
-        "y": 2.4,
-        "w": 9.6,
-        "h": 5.6
+        "x": 91.6,
+        "y": 24.3,
+        "w": 2.4,
+        "h": 3.8
       }
     },
     {
       "filename": "06-select-feed-to-post.png",
       "clip": {
-        "x": 160,
-        "y": 32,
+        "x": 419.5,
+        "y": 130,
         "width": 1020,
         "height": 638
       },
       "targetBox": {
-        "x": 1127,
-        "y": 455,
+        "x": 1370,
+        "y": 439,
         "width": 20,
         "height": 20
       },
       "hotspot": {
-        "x": 94.8,
-        "y": 66.3,
+        "x": 93.2,
+        "y": 48.4,
         "w": 2,
         "h": 3.1
       }
@@ -88,43 +88,64 @@
     {
       "filename": "07-choose-post-rules.png",
       "clip": {
-        "x": 160,
-        "y": 32,
+        "x": 419.5,
+        "y": 349.5625,
         "width": 1020,
         "height": 638
       },
       "targetBox": {
-        "x": 1009.71875,
-        "y": 47.5,
-        "width": 98.28125,
-        "height": 36
+        "x": 469,
+        "y": 648.5625,
+        "width": 921,
+        "height": 40
       },
       "hotspot": {
-        "x": 83.3,
-        "y": 2.4,
-        "w": 9.6,
-        "h": 5.6
+        "x": 4.9,
+        "y": 46.9,
+        "w": 90.3,
+        "h": 6.3
       }
     },
     {
       "filename": "08-open-ai-settings.png",
       "clip": {
-        "x": 160,
+        "x": 419.5,
         "y": 32,
         "width": 1020,
         "height": 638
       },
       "targetBox": {
-        "x": 862,
-        "y": 785,
-        "width": 134.5,
+        "x": 453,
+        "y": 299,
+        "width": 468.5,
         "height": 104
       },
       "hotspot": {
-        "x": 68.8,
-        "y": 118,
-        "w": 13.2,
-        "h": -18.400000000000006
+        "x": 3.3,
+        "y": 41.8,
+        "w": 45.9,
+        "h": 16.3
+      }
+    },
+    {
+      "filename": "09-enable-ai-summaries.png",
+      "clip": {
+        "x": 419.5,
+        "y": 32,
+        "width": 1020,
+        "height": 638
+      },
+      "targetBox": {
+        "x": 1322,
+        "y": 308,
+        "width": 20,
+        "height": 20
+      },
+      "hotspot": {
+        "x": 88.5,
+        "y": 43.3,
+        "w": 2,
+        "h": 3.1
       }
     },
     {
@@ -132,20 +153,20 @@
       "clip": {
         "x": 0,
         "y": 0,
-        "width": 1180,
+        "width": 1020,
         "height": 738
       },
       "targetBox": {
         "x": 16,
-        "y": 201,
-        "width": 105.984375,
-        "height": 121
+        "y": 235,
+        "width": 360,
+        "height": 150
       },
       "hotspot": {
-        "x": 1.4,
-        "y": 27.2,
-        "w": 9,
-        "h": 16.4
+        "x": 1.6,
+        "y": 31.8,
+        "w": 35.3,
+        "h": 20.3
       }
     },
     {
