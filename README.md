@@ -185,6 +185,8 @@ Deep-linking is available without changing old embeds. In iframe mode, add `step
 
 Script embeds leave the host page hash alone by default. Opt in with `data-deeplink` or `{ deepLink: "flowshot" }`; the player then reads and writes prefixed hashes such as `#flowshot-step-add-feed`, so it does not hijack ordinary page anchors.
 
+Progress persistence is also opt-in. Add `data-persist-progress` or `{ persistProgress: true }` to store only the current step index/id in `localStorage`. On return, flowshot shows a small "Resume" / "Restart" prompt instead of silently jumping. Form field values are never persisted.
+
 ## Theme presets and blog embeds
 
 Use `demo.theme.preset` or `data-preset` for brand-ready embeds:

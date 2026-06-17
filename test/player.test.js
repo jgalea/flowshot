@@ -270,6 +270,47 @@ test("player opt-in deep links read and write prefixed hashes", async () => {
   assert.equal(env.window.location.hash, "#flowshot-step-intro");
 });
 
+test("player progress persistence is off by default", async () => {
+  const env = await loadPlayer();
+  const player = new env.Flowshot(env.container, {
+    title: "Progress demo",
+    steps: [{ id: "intro", image: "shots/01.png" }, { id: "setup", image: "shots/02.png" }]
+  }, { base: "demo.json" });
+  player.goTo(1);
+  assert.equal(env.window.localStorage.length, 0);
+});
+
+test("player opt-in progress persistence saves and offers resume without storing form values", async () => {
+  const env = await loadPlayer();
+  const demo = {
+    title: "Progress demo",
+    steps: [
+      { id: "intro", image: "shots/01.png" },
+      {
+        id: "lead",
+        type: "form",
+        title: "Lead",
+        fields: [{ name: "email", label: "Email", type: "email", required: true }]
+      }
+    ]
+  };
+  const first = new env.Flowshot(env.container, demo, { base: "demo.json", persistProgress: true });
+  first.goTo(1);
+  const stored = env.window.localStorage.getItem(first._persistKey);
+  assert.match(stored, /"id":"lead"/);
+  assert.equal(stored.includes("alex@example.com"), false);
+
+  const secondContainer = env.document.createElement("div");
+  const second = new env.Flowshot(secondContainer, demo, { base: "demo.json", persistProgress: true });
+  assert.equal(second.index, 0);
+  assert.equal(second.dom.resume.hasAttribute("hidden"), false);
+  assert.match(second.dom.resumeText.textContent, /Resume from step 2/);
+  second.dom.resumeBtn.click();
+  assert.equal(second.index, 1);
+  second.dom.restartBtn.click();
+  assert.equal(env.window.localStorage.getItem(second._persistKey), null);
+});
+
 async function loadPlayer(options = {}) {
   const document = new FakeDocument();
   document.referrer = options.referrer || "";
@@ -333,6 +374,7 @@ class FakeWindow {
         if (String(url).startsWith("#")) this.location.hash = String(url);
       }
     };
+    this.localStorage = new FakeStorage();
   }
   addEventListener(type, fn) {
     (this.listeners[type] ||= []).push(fn);
@@ -347,6 +389,24 @@ class FakeWindow {
     return { matches: false };
   }
   open() {}
+}
+
+class FakeStorage {
+  constructor() {
+    this.items = {};
+  }
+  get length() {
+    return Object.keys(this.items).length;
+  }
+  getItem(key) {
+    return Object.prototype.hasOwnProperty.call(this.items, key) ? this.items[key] : null;
+  }
+  setItem(key, value) {
+    this.items[key] = String(value);
+  }
+  removeItem(key) {
+    delete this.items[key];
+  }
 }
 
 class FakeDocument {
