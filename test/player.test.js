@@ -124,9 +124,34 @@ test("player applies brand theme presets and explicit accent overrides", async (
   assert.equal(player.dom.root.style.getPropertyValue("--fs-radius"), "10px");
 });
 
-async function loadPlayer() {
+test("player includes UTM/referrer attribution and optional dataLayer events", async () => {
+  const env = await loadPlayer({
+    search: "?utm_source=google&utm_medium=cpc&utm_campaign=launch&ignored=1",
+    referrer: "https://example.com/blog"
+  });
+  const events = [];
+  new env.Flowshot(env.container, {
+    title: "Attributed demo",
+    analytics: { dataLayer: true },
+    steps: [{ image: "shots/01.png" }]
+  }, {
+    onEvent: (type, payload) => events.push({ type, payload })
+  });
+  assert.equal(events[0].type, "ready");
+  assert.deepEqual({ ...events[0].payload.attribution }, {
+    utm_source: "google",
+    utm_medium: "cpc",
+    utm_campaign: "launch",
+    referrer: "https://example.com/blog"
+  });
+  assert.equal(env.window.dataLayer[0].event, "flowshot_ready");
+  assert.equal(env.window.dataLayer[0].flowshot.payload.attribution.utm_source, "google");
+});
+
+async function loadPlayer(options = {}) {
   const document = new FakeDocument();
-  const window = new FakeWindow(document);
+  document.referrer = options.referrer || "";
+  const window = new FakeWindow(document, options.search || "");
   const context = {
     console,
     document,
@@ -134,6 +159,7 @@ async function loadPlayer() {
     navigator: {},
     module: { exports: {} },
     URL,
+    URLSearchParams,
     setInterval,
     clearInterval
   };
@@ -176,9 +202,10 @@ function findAll(node, predicate, found = []) {
 }
 
 class FakeWindow {
-  constructor(document) {
+  constructor(document, search) {
     this.document = document;
     this.listeners = {};
+    this.location = { search };
   }
   addEventListener(type, fn) {
     (this.listeners[type] ||= []).push(fn);

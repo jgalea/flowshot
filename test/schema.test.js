@@ -85,8 +85,9 @@ test("demo chapter start must be in range", () => {
 });
 
 test("demo analytics beacon must be a string", () => {
-  const errors = validateDemo({ analytics: { beacon: 123 }, steps: [{ image: "shots/01.png" }] });
+  const errors = validateDemo({ analytics: { beacon: 123, dataLayer: "yes" }, steps: [{ image: "shots/01.png" }] });
   assert.ok(errors.some((e) => e.includes("analytics.beacon")));
+  assert.ok(errors.some((e) => e.includes("analytics.dataLayer")));
 });
 
 test("demo step missing image fails", () => {

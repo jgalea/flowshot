@@ -242,6 +242,23 @@ For CMS embeds, you can also pass the endpoint on the element:
 
 Events are `ready`, `step_view`, `chapter_view`, `cta_click`, `branch_click`, `lead_submit`, `complete`, and `dropoff`. Beacon delivery uses `navigator.sendBeacon` with a `fetch(..., { keepalive: true })` fallback. Payloads only include the demo title plus step indices, step ids, step types, chapter ids, CTA URLs, branch labels/targets, and lead field names. Disable analytics with `{ analytics: false }` or `data-analytics="false"`.
 
+UTM parameters (`utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`) and `document.referrer` are captured once on init and included on every analytics payload under `attribution`.
+
+To also push events into `window.dataLayer`, opt in with the demo file:
+
+```json
+{
+  "analytics": { "dataLayer": true }
+}
+```
+
+Or from a script embed:
+
+```html
+<div data-flowshot="/demos/add-feed/demo.json" data-datalayer></div>
+<script src="/flowshot/flowshot.js"></script>
+```
+
 ## The editor
 
 Open `editor/index.html` to adjust a captured demo without re-running it: drag hotspots, rewrite captions, edit CTAs, reorder or delete steps, then download the updated `demo.json`.

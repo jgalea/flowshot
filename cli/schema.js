@@ -61,7 +61,10 @@ export function validateDemo(demo) {
   }
   if (demo.analytics != null) {
     if (typeof demo.analytics !== "object") errors.push("analytics must be an object");
-    else if (demo.analytics.beacon != null && typeof demo.analytics.beacon !== "string") errors.push("analytics.beacon must be a string");
+    else {
+      if (demo.analytics.beacon != null && typeof demo.analytics.beacon !== "string") errors.push("analytics.beacon must be a string");
+      if (demo.analytics.dataLayer != null && typeof demo.analytics.dataLayer !== "boolean") errors.push("analytics.dataLayer must be a boolean");
+    }
   }
   validateChapters(demo, demo.steps.length, errors);
   demo.steps.forEach((step, i) => {

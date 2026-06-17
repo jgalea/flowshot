@@ -219,7 +219,7 @@
     this.demo = null;
     this.baseUrl = "";
     this._preloaded = {};
-    this._analytics = { disabled: false, beacon: "", furthestIndex: 0, complete: false, lastChapter: "", dropped: false };
+    this._analytics = { disabled: false, beacon: "", dataLayer: false, attribution: {}, furthestIndex: 0, complete: false, lastChapter: "", dropped: false };
     injectCSS(container.ownerDocument || document);
 
     var self = this;
@@ -782,6 +782,8 @@
     this._analytics = {
       disabled: disabled,
       beacon: this.opts.analyticsUrl || (this.demo.analytics && this.demo.analytics.beacon) || "",
+      dataLayer: this.opts.dataLayer === true || !!(this.demo.analytics && this.demo.analytics.dataLayer === true),
+      attribution: this._captureAttribution(),
       furthestIndex: 0,
       complete: false,
       readyEmitted: false,
@@ -789,6 +791,7 @@
       lastChapter: "",
       dropped: false
     };
+    if (this._analytics.dataLayer && !window.dataLayer) window.dataLayer = [];
     if (disabled) return;
     var self = this;
     this._onVisibilityChange = function () {
@@ -824,8 +827,24 @@
     }
     var fullPayload = payload || {};
     fullPayload.title = this.demo.title || "";
+    fullPayload.attribution = this._analytics.attribution || {};
     if (typeof this.opts.onEvent === "function") this.opts.onEvent(type, fullPayload);
+    if (this._analytics.dataLayer && window.dataLayer && window.dataLayer.push) {
+      window.dataLayer.push({ event: "flowshot_" + type, flowshot: { type: type, payload: fullPayload } });
+    }
     if (this._analytics.beacon) this._sendBeacon(type, fullPayload);
+  };
+
+  Flowshot.prototype._captureAttribution = function () {
+    var out = {};
+    var search = (window.location && window.location.search) || "";
+    var params = new URLSearchParams(search);
+    ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"].forEach(function (key) {
+      var value = params.get(key);
+      if (value) out[key] = value;
+    });
+    if (document.referrer) out.referrer = document.referrer;
+    return out;
   };
 
   Flowshot.prototype._sendBeacon = function (type, payload) {
@@ -868,7 +887,8 @@
         accent: node.getAttribute("data-accent") || undefined,
         preset: node.getAttribute("data-preset") || undefined,
         analytics: parseAnalyticsAttr(node.getAttribute("data-analytics")),
-        analyticsUrl: node.getAttribute("data-analytics-url") || undefined
+        analyticsUrl: node.getAttribute("data-analytics-url") || undefined,
+        dataLayer: parseDataLayerAttr(node.getAttribute("data-datalayer"))
       };
       new Flowshot(node, node.getAttribute("data-flowshot"), opts);
     }
@@ -876,6 +896,12 @@
 
   function parseAnalyticsAttr(value) {
     if (value == null || value === "") return undefined;
+    if (value === "false" || value === "0" || value === "off") return false;
+    return true;
+  }
+
+  function parseDataLayerAttr(value) {
+    if (value == null) return undefined;
     if (value === "false" || value === "0" || value === "off") return false;
     return true;
   }
