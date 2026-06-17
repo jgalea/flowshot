@@ -14,8 +14,9 @@
   var demo = params.get("demo");
   if (demo) {
     new Flowshot(document.getElementById("app"), demo, {
-      fit: true,
+      fit: params.get("fit") !== "0" && params.get("fit") !== "false",
       autoplay: params.has("autoplay"),
+      preset: params.get("preset") || undefined,
       accent: params.get("accent") || undefined
     });
   } else {

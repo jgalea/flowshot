@@ -1,8 +1,5 @@
 {
   "title": "Structured flowshot demo",
-  "theme": {
-    "accent": "#2563eb"
-  },
   "size": {
     "width": 1280,
     "height": 800

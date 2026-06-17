@@ -150,6 +150,43 @@ Programmatic control:
 
 Optional attributes: `data-autoplay`, `data-interval="3000"`, `data-accent="#16a34a"`.
 
+## Theme presets and blog embeds
+
+Use `demo.theme.preset` or `data-preset` for brand-ready embeds:
+
+- `aggregator`: accent `#3D6B5E`, secondary `#E8836B`, surface `#FAF6F3`, text `#2D3B35`, radius `10px`
+- `spotlight`: accent `#E2126A`, chrome/text `#2D344B`, surface `#fff`, radius `12px`
+
+An explicit `theme.accent` or `data-accent` still overrides the preset accent.
+
+WP RSS Aggregator script embed:
+
+```html
+<div data-flowshot="/demos/add-feed/demo.json" data-preset="aggregator"></div>
+<script src="/flowshot/flowshot.js"></script>
+```
+
+WP RSS Aggregator iframe embed:
+
+```html
+<iframe src="/flowshot/player.html?demo=/demos/add-feed/demo.json&preset=aggregator&fit=1"
+        style="width:100%;aspect-ratio:1280/800;border:0"></iframe>
+```
+
+Spotlight script embed:
+
+```html
+<div data-flowshot="/demos/add-feed/demo.json" data-preset="spotlight"></div>
+<script src="/flowshot/flowshot.js"></script>
+```
+
+Spotlight iframe embed:
+
+```html
+<iframe src="/flowshot/player.html?demo=/demos/add-feed/demo.json&preset=spotlight&fit=1"
+        style="width:100%;aspect-ratio:1280/800;border:0"></iframe>
+```
+
 ## Analytics
 
 Use `onEvent(type, payload)` when you mount programmatically:

@@ -58,6 +58,19 @@ test("player analytics can be disabled", async () => {
   assert.deepEqual(events, []);
 });
 
+test("player applies brand theme presets and explicit accent overrides", async () => {
+  const env = await loadPlayer();
+  const player = new env.Flowshot(env.container, {
+    theme: { preset: "aggregator", accent: "#111111" },
+    steps: [{ image: "shots/01.png" }]
+  });
+  assert.equal(player.dom.root.style.getPropertyValue("--fs-accent"), "#111111");
+  assert.equal(player.dom.root.style.getPropertyValue("--fs-accent-2"), "#E8836B");
+  assert.equal(player.dom.root.style.getPropertyValue("--fs-surface"), "#FAF6F3");
+  assert.equal(player.dom.root.style.getPropertyValue("--fs-text"), "#2D3B35");
+  assert.equal(player.dom.root.style.getPropertyValue("--fs-radius"), "10px");
+});
+
 async function loadPlayer() {
   const document = new FakeDocument();
   const window = new FakeWindow(document);
@@ -151,7 +164,7 @@ class FakeElement {
     this.parentNode = null;
     this.attributes = {};
     this.listeners = {};
-    this.style = {};
+    this.style = new FakeStyle();
     this.className = "";
     this.textContent = "";
     this.classList = {
@@ -211,5 +224,17 @@ class FakeElement {
   load() {}
   play() {
     return Promise.resolve();
+  }
+}
+
+class FakeStyle {
+  constructor() {
+    this.values = {};
+  }
+  setProperty(name, value) {
+    this.values[name] = value;
+  }
+  getPropertyValue(name) {
+    return this.values[name] || "";
   }
 }
