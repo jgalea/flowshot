@@ -79,6 +79,17 @@
         "w": 31.56,
         "h": 6.5
       },
+      "annotations": [
+        {
+          "type": "label",
+          "x": 34.22,
+          "y": 41,
+          "w": 24,
+          "h": 6,
+          "text": "Source URL field",
+          "color": "#E8836B"
+        }
+      ],
       "cta": null,
       "chapter": "setup"
     },

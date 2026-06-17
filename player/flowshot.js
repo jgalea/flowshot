@@ -17,6 +17,11 @@
     ".fs-stage{position:relative;width:100%;overflow:hidden;border-radius:var(--fs-radius);",
     "background:var(--fs-chrome);box-shadow:0 1px 2px rgba(15,23,42,.08),0 8px 24px rgba(15,23,42,.12)}",
     ".fs-img,.fs-video{display:block;width:100%;height:100%;object-fit:cover;object-position:top left}",
+    ".fs-annotations{position:absolute;inset:0;z-index:3;pointer-events:none}",
+    ".fs-ann{position:absolute;pointer-events:none;color:#fff;--fs-ann-color:var(--fs-accent-2)}",
+    ".fs-ann-box{border:2px solid var(--fs-ann-color);border-radius:8px;background:color-mix(in srgb,var(--fs-ann-color) 12%,transparent);box-shadow:0 0 0 3px rgba(255,255,255,.28)}",
+    ".fs-ann-label{min-width:max-content;max-width:220px;background:var(--fs-ann-color);padding:6px 8px;border-radius:8px;font-size:13px;font-weight:700;line-height:1.25;box-shadow:0 6px 18px rgba(15,23,42,.22);overflow-wrap:anywhere}",
+    ".fs-ann-arrow svg{display:block;width:100%;height:100%;overflow:visible}.fs-ann-arrow line{stroke:var(--fs-ann-color);stroke-width:4;stroke-linecap:round}",
     ".fs-hotspot{position:absolute;border:2px solid var(--fs-accent);border-radius:8px;",
     "background:rgba(37,99,235,.10);cursor:pointer;padding:0;margin:0;outline:none;",
     "box-shadow:0 0 0 4px rgba(37,99,235,.18);animation:fs-pulse 1.8s ease-out infinite}",
@@ -292,6 +297,7 @@
       if (type === "video") validateVideoStep(step, at, errors);
       if (type === "form") validateFormStep(step, at, errors);
       if (isMediaStep(step)) validateMediaOverlays(step, at, errors);
+      validateAnnotations(step, at, errors);
       validateChapterRef(demo, step, at, errors);
     }
     return errors;
@@ -390,6 +396,30 @@
     if (step.cta != null && (typeof step.cta !== "object" || typeof step.cta.url !== "string")) {
       errors.push(at + ".cta must be { text, url }");
     }
+  }
+
+  function validateAnnotations(step, at, errors) {
+    if (step.annotations == null) return;
+    if (!Array.isArray(step.annotations)) {
+      errors.push(at + ".annotations must be an array");
+      return;
+    }
+    for (var i = 0; i < step.annotations.length; i++) {
+      var annotation = step.annotations[i];
+      var annAt = at + ".annotations[" + i + "]";
+      if (!annotation || typeof annotation !== "object") { errors.push(annAt + " must be an object"); continue; }
+      if (!/^(box|arrow|label)$/.test(annotation.type)) errors.push(annAt + ".type must be box, arrow, or label");
+      ["x", "y", "w", "h"].forEach(function (key) {
+        if (typeof annotation[key] !== "number" || annotation[key] < 0 || annotation[key] > 100) errors.push(annAt + "." + key + " must be a number in [0,100]");
+      });
+      if (annotation.text != null && typeof annotation.text !== "string") errors.push(annAt + ".text must be a string");
+      if (annotation.color != null && typeof annotation.color !== "string") errors.push(annAt + ".color must be a string");
+    }
+  }
+
+  function svgEl(tag) {
+    if (document.createElementNS) return document.createElementNS("http://www.w3.org/2000/svg", tag);
+    return document.createElement(tag);
   }
 
   function validateChapters(doc, stepCount, errors) {
@@ -591,6 +621,7 @@
     var card = el("div", "fs-card", { hidden: "", "aria-live": "polite" });
     var hotspot = el("button", "fs-hotspot", { type: "button", "aria-label": "Next step" });
     hotspot.style.display = "none";
+    var annotations = el("div", "fs-annotations", { "aria-hidden": "true" });
     var caption = el("div", "fs-caption");
     caption.style.display = "none";
     var bar = el("div", "fs-bar");
@@ -602,6 +633,7 @@
     stage.appendChild(card);
     stage.appendChild(spotlight);
     stage.appendChild(hotspot);
+    stage.appendChild(annotations);
     stage.appendChild(caption);
     stage.appendChild(cursor);
     stage.appendChild(bar);
@@ -654,7 +686,7 @@
     this.container.appendChild(root);
 
     this.dom = {
-      root: root, stage: stage, img: img, video: video, card: card, hotspot: hotspot, caption: caption, bar: bar,
+      root: root, stage: stage, img: img, video: video, card: card, hotspot: hotspot, annotations: annotations, caption: caption, bar: bar,
       spotlight: spotlight, cursor: cursor,
       transcript: transcript, transcriptBody: transcriptBody,
       live: live, resume: resume, resumeText: resumeText, resumeBtn: resumeBtn, restartBtn: restartBtn,
@@ -743,6 +775,7 @@
 
     if (isMediaStep(step)) this._renderCaption(step);
     else dom.caption.style.display = "none";
+    this._renderAnnotations(step);
     this._placeCaption();
     this._applyFocusStyle(step);
 
@@ -1009,6 +1042,42 @@
     } else {
       body.textContent = transcript;
     }
+  };
+
+  Flowshot.prototype._renderAnnotations = function (step) {
+    var layer = this.dom.annotations;
+    if (!layer) return;
+    layer.textContent = "";
+    var annotations = step && Array.isArray(step.annotations) ? step.annotations : [];
+    for (var i = 0; i < annotations.length; i++) this._appendAnnotation(layer, annotations[i]);
+  };
+
+  Flowshot.prototype._appendAnnotation = function (layer, spec) {
+    spec = spec || {};
+    var type = spec.type === "arrow" || spec.type === "label" ? spec.type : "box";
+    var node = el("div", "fs-ann fs-ann-" + type);
+    node.style.left = clampPct(spec.x) + "%";
+    node.style.top = clampPct(spec.y) + "%";
+    node.style.width = clampPct(spec.w) + "%";
+    node.style.height = clampPct(spec.h) + "%";
+    if (spec.color) node.style.setProperty("--fs-ann-color", spec.color);
+    if (type === "label") {
+      node.textContent = this._text(spec.text) || "";
+    } else if (type === "arrow") {
+      var svg = svgEl("svg");
+      svg.setAttribute("viewBox", "0 0 100 100");
+      svg.setAttribute("preserveAspectRatio", "none");
+      var line = svgEl("line");
+      line.setAttribute("x1", "0");
+      line.setAttribute("y1", "0");
+      line.setAttribute("x2", "100");
+      line.setAttribute("y2", "100");
+      svg.appendChild(line);
+      node.appendChild(svg);
+    } else if (spec.text) {
+      node.setAttribute("aria-label", this._text(spec.text));
+    }
+    layer.appendChild(node);
   };
 
   Flowshot.prototype._appendCardButton = function (actions, spec) {

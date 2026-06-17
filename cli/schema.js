@@ -101,22 +101,26 @@ export function validateDemo(demo) {
     validateStepType(step, at, errors);
     if (step.type === "card") {
       validateCardStep(step, at, errors, demo);
+      validateAnnotations(step, at, errors);
       validateChapterRef(demo, step, at, errors);
       return;
     }
     if (step.type === "video") {
       validateVideoStep(step, at, errors);
       validateMediaOverlays(step, at, errors);
+      validateAnnotations(step, at, errors);
       validateChapterRef(demo, step, at, errors);
       return;
     }
     if (step.type === "form") {
       validateFormStep(step, at, errors);
+      validateAnnotations(step, at, errors);
       validateChapterRef(demo, step, at, errors);
       return;
     }
     if (typeof step.image !== "string" || !step.image) errors.push(`${at}.image is required`);
     validateMediaOverlays(step, at, errors);
+    validateAnnotations(step, at, errors);
     validateChapterRef(demo, step, at, errors);
   });
   return errors;
@@ -225,6 +229,26 @@ function validateMediaOverlays(step, at, errors) {
   if (step.cta != null && (typeof step.cta !== "object" || typeof step.cta.url !== "string")) {
     errors.push(`${at}.cta must be { text, url }`);
   }
+}
+
+function validateAnnotations(step, at, errors) {
+  if (step.annotations == null) return;
+  if (!Array.isArray(step.annotations)) {
+    errors.push(`${at}.annotations must be an array`);
+    return;
+  }
+  step.annotations.forEach((annotation, i) => {
+    const annAt = `${at}.annotations[${i}]`;
+    if (!annotation || typeof annotation !== "object") { errors.push(`${annAt} must be an object`); return; }
+    if (annotation.type !== "box" && annotation.type !== "arrow" && annotation.type !== "label") {
+      errors.push(`${annAt}.type must be "box", "arrow", or "label"`);
+    }
+    ["x", "y", "w", "h"].forEach((k) => {
+      if (typeof annotation[k] !== "number" || annotation[k] < 0 || annotation[k] > 100) errors.push(`${annAt}.${k} must be a number in [0,100]`);
+    });
+    if (annotation.text != null && typeof annotation.text !== "string") errors.push(`${annAt}.text must be a string`);
+    if (annotation.color != null && typeof annotation.color !== "string") errors.push(`${annAt}.color must be a string`);
+  });
 }
 
 function validateChapters(doc, stepCount, errors) {

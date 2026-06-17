@@ -501,6 +501,33 @@ test("player applies optional cursor zoom and spotlight focus styles", async () 
   assert.equal(player.dom.spotlight.style.display, "block");
 });
 
+test("player renders annotation primitives in percent coordinates beside hotspots", async () => {
+  const env = await loadPlayer();
+  const player = new env.Flowshot(env.container, {
+    steps: [{
+      image: "shots/01.png",
+      hotspot: { x: 60, y: 20, w: 10, h: 8 },
+      annotations: [
+        { type: "box", x: 12, y: 15, w: 22, h: 18, text: "Target", color: "#ff0055" },
+        { type: "label", x: 40, y: 30, w: 20, h: 8, text: "Look here" },
+        { type: "arrow", x: 35, y: 40, w: 18, h: 14 }
+      ]
+    }]
+  });
+
+  assert.equal(player.dom.hotspot.style.left, "60%");
+  const box = findClass(player.dom.annotations, "fs-ann-box");
+  const label = findClass(player.dom.annotations, "fs-ann-label");
+  const arrow = findClass(player.dom.annotations, "fs-ann-arrow");
+  assert.equal(box.style.left, "12%");
+  assert.equal(box.style.top, "15%");
+  assert.equal(box.style.width, "22%");
+  assert.equal(box.style.height, "18%");
+  assert.equal(box.style.getPropertyValue("--fs-ann-color"), "#ff0055");
+  assert.equal(label.textContent, "Look here");
+  assert.ok(findTag(arrow, "svg"));
+});
+
 test("player re-places captions on viewport changes and removes listeners on destroy", async () => {
   const env = await loadPlayer();
   const player = new env.Flowshot(env.container, {

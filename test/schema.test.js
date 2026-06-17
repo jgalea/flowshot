@@ -179,6 +179,23 @@ test("demo hotspot out of range fails", () => {
   assert.ok(errors.some((e) => e.includes("hotspot.x")));
 });
 
+test("demo validates annotation primitives", () => {
+  assert.deepEqual(validateDemo({
+    steps: [{
+      image: "a.png",
+      annotations: [
+        { type: "box", x: 10, y: 20, w: 30, h: 10, text: "Box", color: "#ff0055" },
+        { type: "arrow", x: 30, y: 30, w: 20, h: 12 },
+        { type: "label", x: 55, y: 40, w: 18, h: 8, text: "Label" }
+      ]
+    }]
+  }), []);
+  const errors = validateDemo({ steps: [{ image: "a.png", annotations: [{ type: "circle", x: 101, y: 0, w: 5, h: 5, text: 42 }] }] });
+  assert.ok(errors.some((e) => e.includes("annotations[0].type")));
+  assert.ok(errors.some((e) => e.includes("annotations[0].x")));
+  assert.ok(errors.some((e) => e.includes("annotations[0].text")));
+});
+
 test("existing linear example demo still validates", async () => {
   const demo = JSON.parse(await readFile(new URL("../examples/demo/demo.json", import.meta.url), "utf8"));
   assert.deepEqual(validateDemo(demo), []);
