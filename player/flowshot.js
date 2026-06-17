@@ -75,6 +75,7 @@
     ".fs-card-inner{max-width:620px;text-align:center;color:var(--fs-card-text);overflow-wrap:anywhere;",
     "background:var(--fs-card-surface);padding:var(--fs-card-padding);border-radius:var(--fs-radius);",
     "text-shadow:var(--fs-card-shadow)}",
+    ".fs-card-logo{display:block;width:min(220px,48%);max-height:54px;object-fit:contain;margin:0 auto 18px}",
     ".fs-card-title{font-size:clamp(26px,4vw,44px);line-height:1.08;font-weight:800;margin:0}",
     ".fs-card-subtitle{font-size:16px;line-height:1.55;margin:12px auto 0;max-width:540px;color:var(--fs-card-text)}",
     ".fs-card-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:22px}",
@@ -96,6 +97,7 @@
     ".fs-card-title{font-size:clamp(23px,6vw,34px)}.fs-card-subtitle{font-size:15px}",
     ".fs-controls{gap:8px;flex-wrap:wrap}.fs-dots{flex-wrap:wrap}}",
     "@media(max-width:560px){.fs-card{padding:18px}.fs-card-actions{flex-direction:column;align-items:stretch}",
+    ".fs-card-logo{width:min(190px,62%);max-height:44px;margin-bottom:14px}",
     ".fs-card-btn{width:100%}.fs-caption{--fs-caption-width:260px;font-size:13px;line-height:1.35;padding:8px 10px}",
     ".fs-menu{left:auto;right:0;min-width:170px}.fs-count{width:100%;margin-left:0}}",
     "@media(max-width:380px){.fs-card{padding:12px}.fs-card-title{font-size:22px}.fs-card-subtitle{font-size:14px}",
@@ -103,7 +105,7 @@
     ".fs-btn{height:32px;padding:0 10px;font-size:13px}.fs-menu-btn{width:34px;padding:0}.fs-menu{max-width:calc(100vw - 20px)}}",
     "@media(prefers-reduced-motion:reduce){.fs-hotspot{animation:none}.fs-bar,.fs-cursor,.fs-img,.fs-video,.fs-stage-inner{transition:none!important}}",
     ".fs-root.is-fit{height:100%}.fs-root.is-fit .fs-stage{height:100%}",
-    ".fs-root.is-fit .fs-controls{position:absolute;left:12px;right:12px;bottom:10px;margin:0;",
+    ".fs-root.is-fit .fs-controls{position:absolute;left:12px;right:12px;bottom:10px;margin:0;z-index:7;",
     "background:rgba(255,255,255,.92);padding:8px 10px;border-radius:10px;backdrop-filter:blur(6px)}",
     ".fs-fallback{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;",
     "background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;",
@@ -319,6 +321,8 @@
     if (typeof step.title !== "string" || !step.title) errors.push(at + ".title is required");
     if (step.subtitle != null && typeof step.subtitle !== "string") errors.push(at + ".subtitle must be a string");
     if (step.background != null && (typeof step.background !== "string" || !step.background)) errors.push(at + ".background must be a non-empty string");
+    if (step.logo != null && (typeof step.logo !== "string" || !step.logo)) errors.push(at + ".logo must be a non-empty string");
+    if (step.logoAlt != null && typeof step.logoAlt !== "string") errors.push(at + ".logoAlt must be a string");
     if (step.blur != null && !/^(none|light|medium|heavy)$/.test(step.blur)) errors.push(at + ".blur is not supported");
     if (step.buttons != null) {
       if (!Array.isArray(step.buttons)) {
@@ -844,6 +848,12 @@
     }
 
     var inner = el("div", "fs-card-inner");
+    if (step.logo) {
+      var logo = el("img", "fs-card-logo");
+      logo.src = resolveImage(step.logo, this.baseUrl);
+      logo.alt = step.logoAlt || "";
+      inner.appendChild(logo);
+    }
     var title = el("h2", "fs-card-title");
     title.textContent = this._text(step.title);
     inner.appendChild(title);
