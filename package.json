@@ -13,7 +13,6 @@
   ],
   "scripts": {
     "test": "node --test",
-    "qa:e2e": "node qa/e2e-sweep.mjs",
     "capture": "node cli/index.js capture",
     "preview": "node cli/index.js preview"
   },
