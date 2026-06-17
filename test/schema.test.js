@@ -66,6 +66,13 @@ test("demo form step validates fields and submit action", () => {
   assert.ok(errors.some((e) => e.includes("submit.action")));
 });
 
+test("demo validates optional stable step ids", () => {
+  assert.deepEqual(validateDemo({ steps: [{ id: "welcome", image: "shots/01.png" }, { id: "setup_path", image: "shots/02.png" }] }), []);
+  const errors = validateDemo({ steps: [{ id: "bad id", image: "shots/01.png" }, { id: "dup", image: "shots/02.png" }, { id: "dup", image: "shots/03.png" }] });
+  assert.ok(errors.some((e) => e.includes("steps[0].id")));
+  assert.ok(errors.some((e) => e.includes("unique")));
+});
+
 test("demo video step requires video.src and boolean playback flags", () => {
   const errors = validateDemo({ steps: [{ type: "video", video: { poster: "shots/01.png" }, autoplay: "yes" }] });
   assert.ok(errors.some((e) => e.includes("video.src")));

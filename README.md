@@ -109,6 +109,8 @@ Add top-level `chapters` to render a chapter menu:
 
 Card button `goTo` accepts a step index, `#chapterId`, `next`, `prev`, `restart`, or an `http(s)://` URL.
 
+Each step may also include an optional stable `id` such as `"add-feed"` or `"choose-path"`. If omitted, the player derives one from the step title/caption with a `step-N` fallback. Analytics events include both the legacy numeric `index` and the durable step `id`, so old demos keep working while new demos can use IDs for links and reporting.
+
 Video steps render a native `<video>` in the same stage as screenshots, so captions and hotspots still overlay correctly:
 
 ```json
@@ -278,6 +280,7 @@ flowshot preview demo/demo.json          # serve the demo folder
   "chapters": [{ "id": "intro", "title": "Intro", "start": 0 }],
   "steps": [
     {
+      "id": "add-feed",
       "image": "shots/01.png",
       "caption": "Click Add feed to begin.",
       "hotspot": { "x": 88.6, "y": 3, "w": 9, "h": 6 },

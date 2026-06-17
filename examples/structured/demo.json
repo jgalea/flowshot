@@ -24,6 +24,7 @@
   ],
   "steps": [
     {
+      "id": "intro-card",
       "type": "card",
       "title": "Add your first feed",
       "subtitle": "A structured demo can mix title cards, chapters, screenshots, and branching choices.",
@@ -32,6 +33,7 @@
       "chapter": "intro"
     },
     {
+      "id": "choose-path",
       "type": "card",
       "title": "What do you want to do?",
       "subtitle": "Choose a chapter to jump into the path that matters.",
@@ -50,6 +52,7 @@
       "chapter": "intro"
     },
     {
+      "id": "add-feed",
       "image": "shots/01.png",
       "caption": "Start on the dashboard and choose Add feed.",
       "hotspot": {
@@ -62,6 +65,7 @@
       "chapter": "setup"
     },
     {
+      "id": "paste-source",
       "image": "shots/02.png",
       "caption": "Paste the source URL. This shot is still the regular linear player behavior.",
       "hotspot": {
@@ -74,6 +78,7 @@
       "chapter": "setup"
     },
     {
+      "id": "watch-import",
       "type": "video",
       "video": {
         "src": "media/flowshot-demo.webm",
@@ -89,6 +94,7 @@
       "chapter": "setup"
     },
     {
+      "id": "lead-checklist",
       "type": "form",
       "title": "Want the checklist?",
       "subtitle": "Leave your details and wire this generic form to your own backend when you embed it.",
@@ -112,6 +118,7 @@
       "chapter": "setup"
     },
     {
+      "id": "finish",
       "type": "card",
       "title": "You reached the finish",
       "subtitle": "Use the chapter menu or restart button to try a different path.",

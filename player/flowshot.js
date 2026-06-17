@@ -145,6 +145,18 @@
 
   function isMediaStep(step) { return stepType(step) === "shot" || stepType(step) === "video"; }
 
+  function stepLabel(step, index) {
+    if (!step) return "step-" + (index + 1);
+    if (step.title) return step.title;
+    if (step.caption) return step.caption;
+    if (step.id) return step.id;
+    return "step-" + (index + 1);
+  }
+
+  function slugify(text) {
+    return String(text || "").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "";
+  }
+
   function isInteractiveTarget(target) {
     return target && target.closest && target.closest("button,a,input,select,textarea");
   }
@@ -190,6 +202,7 @@
       var step = demo.steps[i];
       var at = "steps[" + i + "]";
       if (!step || typeof step !== "object") { errors.push(at + " must be an object"); continue; }
+      if (step.id != null && (typeof step.id !== "string" || !/^[A-Za-z0-9_-]+$/.test(step.id))) errors.push(at + ".id must be a non-empty slug");
       var type = stepType(step);
       if (step.type && type === "shot" && step.type !== "shot") errors.push(at + ".type is not supported");
       if (type === "shot" && (typeof step.image !== "string" || !step.image)) errors.push(at + ".image is required");
@@ -204,6 +217,25 @@
       if (type === "form" && (typeof step.title !== "string" || !step.title || !Array.isArray(step.fields))) errors.push(at + ".form is invalid");
     }
     return errors;
+  }
+
+  function normalizeStepIds(steps) {
+    var seen = {};
+    var out = [];
+    for (var i = 0; i < steps.length; i++) {
+      var step = steps[i] || {};
+      var base = step.id || slugify(stepLabel(step, i)) || ("step-" + (i + 1));
+      var id = base;
+      var n = 2;
+      while (seen[id]) {
+        id = base + "-" + n;
+        n += 1;
+      }
+      seen[id] = true;
+      step._fsId = id;
+      out.push(id);
+    }
+    return out;
   }
 
   function validateGoToTarget(goTo, demo) {
@@ -243,6 +275,7 @@
     this.demo = null;
     this.baseUrl = "";
     this._preloaded = {};
+    this.stepIds = [];
     this._analytics = { disabled: false, beacon: "", dataLayer: false, attribution: {}, furthestIndex: 0, complete: false, lastChapter: "", dropped: false };
     injectCSS(container.ownerDocument || document);
 
@@ -266,6 +299,7 @@
     this.steps = Array.isArray(demo.steps) ? demo.steps : [];
     var errors = validateDemoDocument(this.demo);
     if (errors.length) { this._showFallback("Invalid demo: " + errors.join("; ")); return; }
+    this.stepIds = normalizeStepIds(this.steps);
     this._setupAnalytics();
     this._build();
     this._emitEvent("ready", {});
@@ -830,7 +864,7 @@
     if (index > this._analytics.furthestIndex) this._analytics.furthestIndex = index;
     if (!this._analytics.viewedSteps[index]) {
       this._analytics.viewedSteps[index] = true;
-      this._emitEvent("step_view", { index: index, id: step.id || "", type: stepType(step) });
+      this._emitEvent("step_view", { index: index, id: this.stepIds[index] || step.id || "", type: stepType(step) });
     }
     var chapter = this._currentChapterId();
     if (chapter && chapter !== this._analytics.lastChapter) {

@@ -19,6 +19,7 @@ export function validateFlow(flow) {
     errors.push("flow.steps must be a non-empty array");
     return errors;
   }
+  validateStepIds(flow, errors);
   validateChapters(flow, flow.steps.length, errors);
   flow.steps.forEach((step, i) => {
     const at = `steps[${i}]`;
@@ -56,6 +57,7 @@ export function validateDemo(demo) {
     errors.push("demo.steps must be a non-empty array");
     return errors;
   }
+  validateStepIds(demo, errors);
   if (demo.size && (!isPosInt(demo.size.width) || !isPosInt(demo.size.height))) {
     errors.push("size must have positive integer width and height");
   }
@@ -98,6 +100,18 @@ function validateStepType(step, at, errors) {
   if (step.type != null && !STEP_TYPES.includes(step.type)) {
     errors.push(`${at}.type must be "shot", "card", "video", or "form"`);
   }
+  if (step.id != null && (typeof step.id !== "string" || !validId(step.id))) {
+    errors.push(`${at}.id must be a non-empty slug using letters, numbers, underscores, or hyphens`);
+  }
+}
+
+function validateStepIds(doc, errors) {
+  const seen = new Set();
+  doc.steps.forEach((step, i) => {
+    if (!step || typeof step !== "object" || step.id == null || typeof step.id !== "string") return;
+    if (seen.has(step.id)) errors.push(`steps[${i}].id must be unique`);
+    else seen.add(step.id);
+  });
 }
 
 function validateCardStep(step, at, errors, doc) {
@@ -179,7 +193,7 @@ function validateChapters(doc, stepCount, errors) {
   doc.chapters.forEach((chapter, i) => {
     const at = `chapters[${i}]`;
     if (!chapter || typeof chapter !== "object") { errors.push(`${at} must be an object`); return; }
-    if (typeof chapter.id !== "string" || !chapter.id) errors.push(`${at}.id is required`);
+    if (typeof chapter.id !== "string" || !validId(chapter.id)) errors.push(`${at}.id must be a non-empty slug using letters, numbers, underscores, or hyphens`);
     else if (seen.has(chapter.id)) errors.push(`${at}.id must be unique`);
     else seen.add(chapter.id);
     if (typeof chapter.title !== "string" || !chapter.title) errors.push(`${at}.title is required`);
@@ -224,4 +238,8 @@ function isNonNegInt(n) {
 
 function isIntInRange(n, min, max) {
   return typeof n === "number" && Number.isFinite(n) && Math.floor(n) === n && n >= min && n <= max;
+}
+
+function validId(id) {
+  return /^[A-Za-z0-9_-]+$/.test(id);
 }

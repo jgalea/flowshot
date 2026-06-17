@@ -81,6 +81,38 @@ test("player dedupes repeated step_view events for the same index", async () => 
   assert.deepEqual(events.filter((event) => event.type === "step_view").map((event) => event.payload.index), [0, 1]);
 });
 
+test("player derives stable step ids when omitted", async () => {
+  const env = await loadPlayer();
+  const events = [];
+  const player = new env.Flowshot(env.container, {
+    steps: [
+      { type: "card", title: "Welcome screen" },
+      { image: "shots/01.png", caption: "Paste the feed URL" },
+      { image: "shots/02.png" }
+    ]
+  }, {
+    onEvent: (type, payload) => events.push({ type, payload })
+  });
+  player.goTo(1);
+  player.goTo(2);
+  assert.deepEqual(events.filter((event) => event.type === "step_view").map((event) => event.payload.id), [
+    "welcome-screen",
+    "paste-the-feed-url",
+    "step-3"
+  ]);
+});
+
+test("player analytics uses explicit stable step id", async () => {
+  const env = await loadPlayer();
+  const events = [];
+  new env.Flowshot(env.container, {
+    steps: [{ id: "feed-source", image: "shots/01.png", caption: "Feed source" }]
+  }, {
+    onEvent: (type, payload) => events.push({ type, payload })
+  });
+  assert.equal(events.find((event) => event.type === "step_view").payload.id, "feed-source");
+});
+
 test("player form step validates and emits lead_submit field names only", async () => {
   const env = await loadPlayer();
   const events = [];
