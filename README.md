@@ -126,6 +126,23 @@ Video steps render a native `<video>` in the same stage as screenshots, so capti
 
 Use `.mp4` or `.webm` for portable embeds. HLS (`.m3u8`) is only supported where the browser can play it natively, such as Safari; flowshot does not bundle hls.js.
 
+Form steps capture leads without coupling flowshot to a CRM:
+
+```json
+{
+  "type": "form",
+  "title": "Want the checklist?",
+  "subtitle": "Send yourself the setup guide.",
+  "fields": [
+    { "name": "name", "label": "Name", "type": "text", "required": true },
+    { "name": "email", "label": "Email", "type": "email", "required": true }
+  ],
+  "submit": { "text": "Send checklist", "action": "https://example.com/leads" }
+}
+```
+
+`submit.action` is optional. When present, flowshot POSTs the submitted field values as JSON. With or without an action, the player emits `lead_submit` analytics with only the field names present, never the submitted values.
+
 ## Embedding
 
 One script tag and a div. The script injects its own styles and auto-mounts every `[data-flowshot]` element:
@@ -223,7 +240,7 @@ For CMS embeds, you can also pass the endpoint on the element:
 <script src="/flowshot/flowshot.js"></script>
 ```
 
-Events are `ready`, `step_view`, `chapter_view`, `cta_click`, `branch_click`, `complete`, and `dropoff`. Beacon delivery uses `navigator.sendBeacon` with a `fetch(..., { keepalive: true })` fallback. Payloads only include the demo title plus step indices, step ids, step types, chapter ids, CTA URLs, and branch labels/targets. Disable analytics with `{ analytics: false }` or `data-analytics="false"`.
+Events are `ready`, `step_view`, `chapter_view`, `cta_click`, `branch_click`, `lead_submit`, `complete`, and `dropoff`. Beacon delivery uses `navigator.sendBeacon` with a `fetch(..., { keepalive: true })` fallback. Payloads only include the demo title plus step indices, step ids, step types, chapter ids, CTA URLs, branch labels/targets, and lead field names. Disable analytics with `{ analytics: false }` or `data-analytics="false"`.
 
 ## The editor
 

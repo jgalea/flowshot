@@ -19,7 +19,7 @@
     {
       "id": "finish",
       "title": "Finish",
-      "start": 5
+      "start": 6
     }
   ],
   "steps": [
@@ -86,6 +86,29 @@
       "loop": false,
       "controls": true,
       "advanceOnEnd": true,
+      "chapter": "setup"
+    },
+    {
+      "type": "form",
+      "title": "Want the checklist?",
+      "subtitle": "Leave your details and wire this generic form to your own backend when you embed it.",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "email",
+          "label": "Email",
+          "type": "email",
+          "required": true
+        }
+      ],
+      "submit": {
+        "text": "Send checklist"
+      },
       "chapter": "setup"
     },
     {

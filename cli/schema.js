@@ -3,7 +3,7 @@
 // strings; an empty array means valid.
 
 const ACTION_KEYS = ["goto", "click", "hover", "fill", "press", "waitFor"];
-const STEP_TYPES = ["shot", "card", "video"];
+const STEP_TYPES = ["shot", "card", "video", "form"];
 const BLURS = ["none", "light", "medium", "heavy"];
 
 export function validateFlow(flow) {
@@ -79,6 +79,11 @@ export function validateDemo(demo) {
       validateChapterRef(demo, step, at, errors);
       return;
     }
+    if (step.type === "form") {
+      validateFormStep(step, at, errors);
+      validateChapterRef(demo, step, at, errors);
+      return;
+    }
     if (typeof step.image !== "string" || !step.image) errors.push(`${at}.image is required`);
     validateMediaOverlays(step, at, errors);
     validateChapterRef(demo, step, at, errors);
@@ -88,7 +93,7 @@ export function validateDemo(demo) {
 
 function validateStepType(step, at, errors) {
   if (step.type != null && !STEP_TYPES.includes(step.type)) {
-    errors.push(`${at}.type must be "shot", "card", or "video"`);
+    errors.push(`${at}.type must be "shot", "card", "video", or "form"`);
   }
 }
 
@@ -121,6 +126,31 @@ function validateVideoStep(step, at, errors) {
   ["autoplay", "muted", "loop", "controls", "advanceOnEnd"].forEach((key) => {
     if (step[key] != null && typeof step[key] !== "boolean") errors.push(`${at}.${key} must be a boolean`);
   });
+}
+
+function validateFormStep(step, at, errors) {
+  if (typeof step.title !== "string" || !step.title) errors.push(`${at}.title is required for form steps`);
+  if (step.subtitle != null && typeof step.subtitle !== "string") errors.push(`${at}.subtitle must be a string`);
+  if (!Array.isArray(step.fields) || step.fields.length === 0) {
+    errors.push(`${at}.fields must be a non-empty array`);
+  } else {
+    step.fields.forEach((field, i) => {
+      const fieldAt = `${at}.fields[${i}]`;
+      if (!field || typeof field !== "object") { errors.push(`${fieldAt} must be an object`); return; }
+      if (typeof field.name !== "string" || !field.name) errors.push(`${fieldAt}.name is required`);
+      if (typeof field.label !== "string" || !field.label) errors.push(`${fieldAt}.label is required`);
+      if (field.type !== "text" && field.type !== "email") errors.push(`${fieldAt}.type must be "text" or "email"`);
+      if (field.required != null && typeof field.required !== "boolean") errors.push(`${fieldAt}.required must be a boolean`);
+    });
+  }
+  if (step.submit != null) {
+    if (typeof step.submit !== "object") {
+      errors.push(`${at}.submit must be { text, action }`);
+    } else {
+      if (step.submit.text != null && typeof step.submit.text !== "string") errors.push(`${at}.submit.text must be a string`);
+      if (step.submit.action != null && typeof step.submit.action !== "string") errors.push(`${at}.submit.action must be a string`);
+    }
+  }
 }
 
 function validateMediaOverlays(step, at, errors) {

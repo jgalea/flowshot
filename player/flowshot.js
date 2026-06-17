@@ -63,6 +63,12 @@
     "font-size:14px;font-weight:700;min-height:40px;padding:0 16px;border-radius:8px;cursor:pointer;",
     "box-shadow:0 8px 20px rgba(15,23,42,.22)}",
     ".fs-card-btn:hover{border-color:#fff}",
+    ".fs-form{display:grid;gap:12px;margin-top:18px;text-align:left;text-shadow:none}",
+    ".fs-field{display:grid;gap:5px}.fs-field label{font-size:13px;font-weight:700;color:var(--fs-card-text)}",
+    ".fs-field input{width:100%;min-height:40px;border:1px solid #cbd5e1;border-radius:8px;padding:0 10px;",
+    "font:inherit;font-size:14px;color:var(--fs-text);background:var(--fs-surface)}",
+    ".fs-field input[aria-invalid='true']{border-color:#dc2626;box-shadow:0 0 0 2px rgba(220,38,38,.12)}",
+    ".fs-form-status{min-height:18px;font-size:13px;color:var(--fs-card-text);text-align:center}",
     ".fs-img.is-blur-light{filter:blur(3px);transform:scale(1.02)}",
     ".fs-img.is-blur-medium{filter:blur(7px);transform:scale(1.04)}",
     ".fs-img.is-blur-heavy{filter:blur(12px);transform:scale(1.07)}",
@@ -131,6 +137,7 @@
   function stepType(step) {
     if (step && step.type === "card") return "card";
     if (step && step.type === "video") return "video";
+    if (step && step.type === "form") return "form";
     return "shot";
   }
 
@@ -188,6 +195,7 @@
       if (type === "shot" && (typeof step.image !== "string" || !step.image)) errors.push(at + ".image is required");
       if (type === "card" && (typeof step.title !== "string" || !step.title)) errors.push(at + ".title is required");
       if (type === "video" && (!step.video || typeof step.video.src !== "string" || !step.video.src)) errors.push(at + ".video.src is required");
+      if (type === "form" && (typeof step.title !== "string" || !step.title || !Array.isArray(step.fields))) errors.push(at + ".form is invalid");
     }
     return errors;
   }
@@ -351,6 +359,10 @@
     var step = this.steps[i];
     var dom = this.dom;
     if (stepType(step) === "card") this._renderCard(step);
+    else if (stepType(step) === "form") {
+      this._hideCard();
+      this._renderForm(step);
+    }
     else if (stepType(step) === "video") {
       this._hideCard();
       this._renderVideo(step);
@@ -431,6 +443,126 @@
       inner.appendChild(actions);
     }
     card.appendChild(inner);
+  };
+
+  Flowshot.prototype._renderForm = function (step) {
+    var dom = this.dom;
+    var card = dom.card;
+    card.textContent = "";
+    card.removeAttribute("hidden");
+    dom.hotspot.style.display = "none";
+    dom.caption.style.display = "none";
+    dom.video.style.display = "none";
+    dom.img.style.display = "none";
+    dom.img.className = "fs-img";
+
+    var inner = el("div", "fs-card-inner");
+    var title = el("h2", "fs-card-title");
+    title.textContent = step.title || "";
+    inner.appendChild(title);
+    if (step.subtitle) {
+      var subtitle = el("p", "fs-card-subtitle");
+      subtitle.textContent = step.subtitle;
+      inner.appendChild(subtitle);
+    }
+    var form = el("form", "fs-form");
+    var fields = Array.isArray(step.fields) ? step.fields : [];
+    for (var i = 0; i < fields.length; i++) this._appendFormField(form, fields[i]);
+    var submit = el("button", "fs-card-btn", { type: "submit" });
+    submit.textContent = (step.submit && step.submit.text) || "Submit";
+    var status = el("div", "fs-form-status", { role: "status", "aria-live": "polite" });
+    form.appendChild(submit);
+    form.appendChild(status);
+    var self = this;
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      self._submitFormStep(step, form, status);
+    });
+    inner.appendChild(form);
+    card.appendChild(inner);
+  };
+
+  Flowshot.prototype._appendFormField = function (form, field) {
+    var wrap = el("div", "fs-field");
+    var id = "fs-field-" + this.index + "-" + field.name;
+    var label = el("label", "", { for: id });
+    label.textContent = field.label || field.name;
+    var input = el("input", "", { id: id, name: field.name, type: field.type || "text" });
+    input.name = field.name;
+    input.type = field.type || "text";
+    input.value = "";
+    if (field.required) {
+      input.required = true;
+      input.setAttribute("required", "");
+    }
+    wrap.appendChild(label);
+    wrap.appendChild(input);
+    form.appendChild(wrap);
+  };
+
+  Flowshot.prototype._submitFormStep = function (step, form, status) {
+    var inputs = this._formInputs(form);
+    var values = {};
+    var names = [];
+    var valid = true;
+    for (var i = 0; i < inputs.length; i++) {
+      var input = inputs[i];
+      var name = input.name || input.getAttribute("name");
+      var value = input.value || "";
+      if (!name) continue;
+      input.setAttribute("aria-invalid", "false");
+      if ((input.required || input.hasAttribute("required")) && !value.trim()) valid = this._markInvalid(input, status);
+      if ((input.type || input.getAttribute("type")) === "email" && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) valid = this._markInvalid(input, status);
+      values[name] = value;
+      names.push(name);
+    }
+    if (!valid) return;
+    var self = this;
+    var action = step.submit && step.submit.action;
+    var done = function () {
+      self._emitEvent("lead_submit", { fields: names });
+      self._showFormThanks(form, status);
+    };
+    if (action && window.fetch) {
+      status.textContent = "Submitting...";
+      window.fetch(action, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(values)
+      }).then(function (r) {
+        if (!r.ok) throw new Error("submit failed");
+        done();
+      }).catch(function () {
+        status.textContent = "Submission failed. Please try again.";
+      });
+    } else {
+      done();
+    }
+  };
+
+  Flowshot.prototype._markInvalid = function (input, status) {
+    input.setAttribute("aria-invalid", "true");
+    status.textContent = "Please complete the highlighted fields.";
+    return false;
+  };
+
+  Flowshot.prototype._formInputs = function (node) {
+    var found = [];
+    function walk(current) {
+      if (current.tagName === "INPUT") found.push(current);
+      var children = current.children || [];
+      for (var i = 0; i < children.length; i++) walk(children[i]);
+    }
+    walk(node);
+    return found;
+  };
+
+  Flowshot.prototype._showFormThanks = function (form, status) {
+    form.textContent = "";
+    var msg = el("div", "fs-form-status", { role: "status" });
+    msg.textContent = "Thanks. We received your details.";
+    form.appendChild(msg);
+    if (status) status.textContent = "";
   };
 
   Flowshot.prototype._renderVideo = function (step) {

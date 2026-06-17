@@ -81,6 +81,36 @@ test("player dedupes repeated step_view events for the same index", async () => 
   assert.deepEqual(events.filter((event) => event.type === "step_view").map((event) => event.payload.index), [0, 1]);
 });
 
+test("player form step validates and emits lead_submit field names only", async () => {
+  const env = await loadPlayer();
+  const events = [];
+  const player = new env.Flowshot(env.container, {
+    steps: [{
+      type: "form",
+      title: "Lead form",
+      fields: [
+        { name: "name", label: "Name", type: "text", required: true },
+        { name: "email", label: "Email", type: "email", required: true }
+      ],
+      submit: { text: "Send" }
+    }]
+  }, {
+    onEvent: (type, payload) => events.push({ type, payload })
+  });
+  const form = findTag(player.dom.card, "form");
+  form.dispatchEvent({ type: "submit", preventDefault() {} });
+  assert.equal(events.some((event) => event.type === "lead_submit"), false);
+
+  const inputs = findAll(form, (node) => node.tagName === "INPUT");
+  inputs[0].value = "Alex";
+  inputs[1].value = "alex@example.com";
+  form.dispatchEvent({ type: "submit", preventDefault() {} });
+  const lead = events.find((event) => event.type === "lead_submit");
+  assert.deepEqual(Array.from(lead.payload.fields), ["name", "email"]);
+  assert.equal(Object.hasOwn(lead.payload, "email"), false);
+  assert.equal(Object.hasOwn(lead.payload, "name"), false);
+});
+
 test("player applies brand theme presets and explicit accent overrides", async () => {
   const env = await loadPlayer();
   const player = new env.Flowshot(env.container, {
@@ -137,6 +167,12 @@ function find(node, predicate) {
     if (found) return found;
   }
   return null;
+}
+
+function findAll(node, predicate, found = []) {
+  if (predicate(node)) found.push(node);
+  for (const child of node.children || []) findAll(child, predicate, found);
+  return found;
 }
 
 class FakeWindow {
