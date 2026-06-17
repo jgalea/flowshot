@@ -67,6 +67,40 @@ test("player renders a fallback for invalid demos without throwing", async () =>
   assert.match(collectText(fallback), /image is required/);
 });
 
+test("player runtime validator matches CLI structural demo checks", async () => {
+  const env = await loadPlayer();
+  new env.Flowshot(env.container, {
+    analytics: { beacon: 123, dataLayer: "yes" },
+    chapters: [{ id: "intro", title: "Intro", start: 0 }],
+    steps: [
+      {
+        id: "dup",
+        type: "video",
+        video: { src: "media/demo.webm", tracks: [{ src: "", default: "yes" }], transcript: 42 },
+        autoplay: "yes",
+        hotspot: { x: 120, y: 0, w: 5, h: 5 },
+        chapter: "missing"
+      },
+      {
+        id: "dup",
+        type: "form",
+        title: "Lead",
+        fields: [{ name: "email", label: "Email", type: "tel", required: "yes" }],
+        submit: { action: 123 }
+      }
+    ]
+  });
+  const fallback = findClass(env.container, "fs-fallback");
+  const text = collectText(fallback);
+  assert.match(text, /analytics\.beacon/);
+  assert.match(text, /id must be unique/);
+  assert.match(text, /video\.tracks\[0\]\.src/);
+  assert.match(text, /hotspot\.x/);
+  assert.match(text, /chapter must match/);
+  assert.match(text, /fields\[0\]\.type/);
+  assert.match(text, /submit\.action/);
+});
+
 test("player dedupes repeated step_view events for the same index", async () => {
   const env = await loadPlayer();
   const events = [];

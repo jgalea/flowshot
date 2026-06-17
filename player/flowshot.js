@@ -231,22 +231,176 @@
     if (!demo || typeof demo !== "object") return ["demo must be an object"];
     if (!Array.isArray(demo.steps) || demo.steps.length === 0) return ["demo.steps must be a non-empty array"];
     var errors = [];
+    // Keep these structural rules in sync with cli/schema.js. Branch goTo
+    // reachability is intentionally handled non-fatally when buttons render.
+    validateStepIds(demo, errors);
+    if (demo.size && (!isPosInt(demo.size.width) || !isPosInt(demo.size.height))) {
+      errors.push("size must have positive integer width and height");
+    }
+    if (demo.analytics != null) {
+      if (typeof demo.analytics !== "object") errors.push("analytics must be an object");
+      else {
+        if (demo.analytics.beacon != null && typeof demo.analytics.beacon !== "string") errors.push("analytics.beacon must be a string");
+        if (demo.analytics.dataLayer != null && typeof demo.analytics.dataLayer !== "boolean") errors.push("analytics.dataLayer must be a boolean");
+      }
+    }
+    validateChapters(demo, demo.steps.length, errors);
     for (var i = 0; i < demo.steps.length; i++) {
       var step = demo.steps[i];
       var at = "steps[" + i + "]";
       if (!step || typeof step !== "object") { errors.push(at + " must be an object"); continue; }
-      if (step.id != null && (typeof step.id !== "string" || !/^[A-Za-z0-9_-]+$/.test(step.id))) errors.push(at + ".id must be a non-empty slug");
+      if (step.id != null && (typeof step.id !== "string" || !validId(step.id))) errors.push(at + ".id must be a non-empty slug");
       if (step.focus != null && !/^(hotspot|cursor|zoom|spotlight)$/.test(step.focus)) errors.push(at + ".focus is not supported");
       var type = stepType(step);
       if (step.type && type === "shot" && step.type !== "shot") errors.push(at + ".type is not supported");
       if (type === "shot" && (typeof step.image !== "string" || !step.image)) errors.push(at + ".image is required");
-      if (type === "card" && (typeof step.title !== "string" || !step.title)) errors.push(at + ".title is required");
-      if (type === "video" && (!step.video || typeof step.video.src !== "string" || !step.video.src)) errors.push(at + ".video.src is required");
-      if (type === "video" && step.video && step.video.tracks != null && !Array.isArray(step.video.tracks)) errors.push(at + ".video.tracks must be an array");
-      if (type === "video" && step.video && step.video.transcript != null && typeof step.video.transcript !== "string") errors.push(at + ".video.transcript must be a string");
-      if (type === "form" && (typeof step.title !== "string" || !step.title || !Array.isArray(step.fields))) errors.push(at + ".form is invalid");
+      if (type === "card") validateCardStep(step, at, errors);
+      if (type === "video") validateVideoStep(step, at, errors);
+      if (type === "form") validateFormStep(step, at, errors);
+      if (isMediaStep(step)) validateMediaOverlays(step, at, errors);
+      validateChapterRef(demo, step, at, errors);
     }
     return errors;
+  }
+
+  function validateStepIds(doc, errors) {
+    var seen = {};
+    for (var i = 0; i < doc.steps.length; i++) {
+      var step = doc.steps[i];
+      if (!step || typeof step !== "object" || step.id == null || typeof step.id !== "string") continue;
+      if (seen[step.id]) errors.push("steps[" + i + "].id must be unique");
+      seen[step.id] = true;
+    }
+  }
+
+  function validateCardStep(step, at, errors) {
+    if (typeof step.title !== "string" || !step.title) errors.push(at + ".title is required");
+    if (step.subtitle != null && typeof step.subtitle !== "string") errors.push(at + ".subtitle must be a string");
+    if (step.background != null && (typeof step.background !== "string" || !step.background)) errors.push(at + ".background must be a non-empty string");
+    if (step.blur != null && !/^(none|light|medium|heavy)$/.test(step.blur)) errors.push(at + ".blur is not supported");
+    if (step.buttons != null) {
+      if (!Array.isArray(step.buttons)) {
+        errors.push(at + ".buttons must be an array");
+        return;
+      }
+      for (var i = 0; i < step.buttons.length; i++) {
+        var button = step.buttons[i];
+        var btnAt = at + ".buttons[" + i + "]";
+        if (!button || typeof button !== "object") { errors.push(btnAt + " must be an object"); continue; }
+        if (typeof button.text !== "string" || !button.text) errors.push(btnAt + ".text is required");
+      }
+    }
+  }
+
+  function validateVideoStep(step, at, errors) {
+    if (!step.video || typeof step.video !== "object") {
+      errors.push(at + ".video must be { src, poster }");
+    } else {
+      if (typeof step.video.src !== "string" || !step.video.src) errors.push(at + ".video.src is required");
+      if (step.video.poster != null && typeof step.video.poster !== "string") errors.push(at + ".video.poster must be a string");
+      if (step.video.transcript != null && typeof step.video.transcript !== "string") errors.push(at + ".video.transcript must be a string");
+      if (step.video.tracks != null) {
+        if (!Array.isArray(step.video.tracks)) {
+          errors.push(at + ".video.tracks must be an array");
+        } else {
+          for (var i = 0; i < step.video.tracks.length; i++) {
+            var track = step.video.tracks[i];
+            var trackAt = at + ".video.tracks[" + i + "]";
+            if (!track || typeof track !== "object") { errors.push(trackAt + " must be an object"); continue; }
+            if (typeof track.src !== "string" || !track.src) errors.push(trackAt + ".src is required");
+            if (typeof track.srclang !== "string" || !track.srclang) errors.push(trackAt + ".srclang is required");
+            if (typeof track.label !== "string" || !track.label) errors.push(trackAt + ".label is required");
+            if (track.default != null && typeof track.default !== "boolean") errors.push(trackAt + ".default must be a boolean");
+          }
+        }
+      }
+    }
+    ["autoplay", "muted", "loop", "controls", "advanceOnEnd"].forEach(function (key) {
+      if (step[key] != null && typeof step[key] !== "boolean") errors.push(at + "." + key + " must be a boolean");
+    });
+  }
+
+  function validateFormStep(step, at, errors) {
+    if (typeof step.title !== "string" || !step.title) errors.push(at + ".title is required");
+    if (step.subtitle != null && typeof step.subtitle !== "string") errors.push(at + ".subtitle must be a string");
+    if (!Array.isArray(step.fields) || step.fields.length === 0) {
+      errors.push(at + ".fields must be a non-empty array");
+    } else {
+      for (var i = 0; i < step.fields.length; i++) {
+        var field = step.fields[i];
+        var fieldAt = at + ".fields[" + i + "]";
+        if (!field || typeof field !== "object") { errors.push(fieldAt + " must be an object"); continue; }
+        if (typeof field.name !== "string" || !field.name) errors.push(fieldAt + ".name is required");
+        if (typeof field.label !== "string" || !field.label) errors.push(fieldAt + ".label is required");
+        if (field.type !== "text" && field.type !== "email") errors.push(fieldAt + ".type must be \"text\" or \"email\"");
+        if (field.required != null && typeof field.required !== "boolean") errors.push(fieldAt + ".required must be a boolean");
+      }
+    }
+    if (step.submit != null) {
+      if (typeof step.submit !== "object") {
+        errors.push(at + ".submit must be { text, action }");
+      } else {
+        if (step.submit.text != null && typeof step.submit.text !== "string") errors.push(at + ".submit.text must be a string");
+        if (step.submit.action != null && typeof step.submit.action !== "string") errors.push(at + ".submit.action must be a string");
+      }
+    }
+  }
+
+  function validateMediaOverlays(step, at, errors) {
+    if (step.hotspot != null) {
+      var h = step.hotspot;
+      ["x", "y", "w", "h"].forEach(function (key) {
+        if (typeof h[key] !== "number" || h[key] < 0 || h[key] > 100) errors.push(at + ".hotspot." + key + " must be a number in [0,100]");
+      });
+    }
+    if (step.cta != null && (typeof step.cta !== "object" || typeof step.cta.url !== "string")) {
+      errors.push(at + ".cta must be { text, url }");
+    }
+  }
+
+  function validateChapters(doc, stepCount, errors) {
+    if (doc.chapters == null) return;
+    if (!Array.isArray(doc.chapters)) {
+      errors.push("chapters must be an array");
+      return;
+    }
+    var seen = {};
+    for (var i = 0; i < doc.chapters.length; i++) {
+      var chapter = doc.chapters[i];
+      var at = "chapters[" + i + "]";
+      if (!chapter || typeof chapter !== "object") { errors.push(at + " must be an object"); continue; }
+      if (typeof chapter.id !== "string" || !validId(chapter.id)) errors.push(at + ".id must be a non-empty slug");
+      else if (seen[chapter.id]) errors.push(at + ".id must be unique");
+      else seen[chapter.id] = true;
+      if (typeof chapter.title !== "string" || !chapter.title) errors.push(at + ".title is required");
+      if (!isIntInRange(chapter.start, 0, stepCount - 1)) errors.push(at + ".start must be an in-range step index");
+    }
+  }
+
+  function validateChapterRef(doc, step, at, errors) {
+    if (step.chapter == null) return;
+    if (typeof step.chapter !== "string" || !step.chapter) {
+      errors.push(at + ".chapter must be a string");
+      return;
+    }
+    if (Array.isArray(doc.chapters)) {
+      for (var i = 0; i < doc.chapters.length; i++) {
+        if (doc.chapters[i] && doc.chapters[i].id === step.chapter) return;
+      }
+      errors.push(at + ".chapter must match a chapter id");
+    }
+  }
+
+  function isPosInt(n) {
+    return typeof n === "number" && isFinite(n) && n > 0 && Math.floor(n) === n;
+  }
+
+  function isIntInRange(n, min, max) {
+    return typeof n === "number" && isFinite(n) && Math.floor(n) === n && n >= min && n <= max;
+  }
+
+  function validId(id) {
+    return /^[A-Za-z0-9_-]+$/.test(id);
   }
 
   function normalizeStepIds(steps) {
