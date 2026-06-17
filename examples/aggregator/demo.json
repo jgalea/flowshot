@@ -92,7 +92,7 @@
       "id": "add-new-source",
       "image": "shots/03-add-new-source.png",
       "caption": "Click Add a new source. You start a live feed workflow from the Sources dashboard.",
-      "focus": "zoom",
+      "focus": "hotspot",
       "zoomLevel": 1.2,
       "hotspot": {
         "x": 3.1,
@@ -106,7 +106,7 @@
       "id": "paste-feed-url",
       "image": "shots/04-paste-feed-url.png",
       "caption": "Paste a trusted RSS feed. You can preview fresh source items before saving.",
-      "focus": "zoom",
+      "focus": "hotspot",
       "zoomLevel": 1.15,
       "hotspot": {
         "x": 4.9,
@@ -124,7 +124,7 @@
       "id": "validate-feed",
       "image": "shots/05-validate-feed.png",
       "caption": "Confirm the green check. The source is readable before you import items.",
-      "focus": "zoom",
+      "focus": "hotspot",
       "zoomLevel": 1.2,
       "hotspot": {
         "x": 91.6,
@@ -138,7 +138,7 @@
       "id": "select-feed-to-post",
       "image": "shots/06-select-feed-to-post.png",
       "caption": "Enable Curate posts. You keep imported articles in your review flow before they reach readers.",
-      "focus": "zoom",
+      "focus": "hotspot",
       "zoomLevel": 1.15,
       "hotspot": {
         "x": 93.2,
@@ -152,7 +152,7 @@
       "id": "choose-post-rules",
       "image": "shots/07-choose-post-rules.png",
       "caption": "Choose Draft status. Imported posts stay in your editorial review flow before publishing.",
-      "focus": "zoom",
+      "focus": "hotspot",
       "zoomLevel": 1.1,
       "hotspot": {
         "x": 4.9,
@@ -170,7 +170,7 @@
       "id": "open-ai-settings",
       "image": "shots/08-open-ai-settings.png",
       "caption": "Open AI Summaries from Advanced. You can enrich imported articles without leaving the source workflow.",
-      "focus": "zoom",
+      "focus": "hotspot",
       "zoomLevel": 1.15,
       "hotspot": {
         "x": 3.3,
@@ -184,7 +184,7 @@
       "id": "enable-ai-summaries",
       "image": "shots/09-enable-ai-summaries.png",
       "caption": "Enable summaries. Your imported drafts receive concise AI context before the original article text.",
-      "focus": "zoom",
+      "focus": "hotspot",
       "zoomLevel": 1.1,
       "hotspot": {
         "x": 88.5,
@@ -198,7 +198,7 @@
       "id": "add-display-block",
       "image": "shots/10-add-display-block.png",
       "caption": "Add the RSS Aggregator Display block. You place curated feeds inside a normal WordPress page.",
-      "focus": "zoom",
+      "focus": "hotspot",
       "zoomLevel": 1.15,
       "hotspot": {
         "x": 1.6,
@@ -212,7 +212,7 @@
       "id": "preview-live-display",
       "image": "shots/11-preview-live-display.png",
       "caption": "Preview the imported draft. Your site now shows real AI TL;DRs and summaries from the feed.",
-      "focus": "zoom",
+      "focus": "hotspot",
       "zoomLevel": 1.35,
       "focusPoint": {
         "x": 34,
