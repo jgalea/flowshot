@@ -18,6 +18,8 @@ The output is a folder of PNGs plus one `demo.json`. Drop it on GitHub Pages, Ne
 
 The player reserves the demo frame with the declared `size` before media loads, preloads the next image/poster for snappy navigation, and keeps video clips lazy with native metadata loading.
 
+If a demo JSON file is missing, malformed, or fails player validation, flowshot renders a small fallback message in the embed and logs a warning instead of leaving a blank box.
+
 ## Install
 
 ```

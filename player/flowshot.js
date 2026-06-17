@@ -78,7 +78,11 @@
     "@media(prefers-reduced-motion:reduce){.fs-hotspot{animation:none}.fs-bar{transition:none}}",
     ".fs-root.is-fit{height:100%}.fs-root.is-fit .fs-stage{height:100%}",
     ".fs-root.is-fit .fs-controls{position:absolute;left:12px;right:12px;bottom:10px;margin:0;",
-    "background:rgba(255,255,255,.92);padding:8px 10px;border-radius:10px;backdrop-filter:blur(6px)}"
+    "background:rgba(255,255,255,.92);padding:8px 10px;border-radius:10px;backdrop-filter:blur(6px)}",
+    ".fs-fallback{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;",
+    "background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;",
+    "box-shadow:0 1px 2px rgba(15,23,42,.08)}",
+    ".fs-fallback strong{display:block;font-size:14px;margin-bottom:4px}.fs-fallback span{font-size:13px;color:#64748b}"
   ].join("");
 
   var styleInjected = false;
@@ -171,6 +175,23 @@
     if (theme.radius != null) setVar(root, "radius", typeof theme.radius === "number" ? theme.radius + "px" : theme.radius);
   }
 
+  function validateDemoDocument(demo) {
+    if (!demo || typeof demo !== "object") return ["demo must be an object"];
+    if (!Array.isArray(demo.steps) || demo.steps.length === 0) return ["demo.steps must be a non-empty array"];
+    var errors = [];
+    for (var i = 0; i < demo.steps.length; i++) {
+      var step = demo.steps[i];
+      var at = "steps[" + i + "]";
+      if (!step || typeof step !== "object") { errors.push(at + " must be an object"); continue; }
+      var type = stepType(step);
+      if (step.type && type === "shot" && step.type !== "shot") errors.push(at + ".type is not supported");
+      if (type === "shot" && (typeof step.image !== "string" || !step.image)) errors.push(at + ".image is required");
+      if (type === "card" && (typeof step.title !== "string" || !step.title)) errors.push(at + ".title is required");
+      if (type === "video" && (!step.video || typeof step.video.src !== "string" || !step.video.src)) errors.push(at + ".video.src is required");
+    }
+    return errors;
+  }
+
   // Resolve a step image path against the directory of the demo.json URL.
   // The base may itself be relative, so absolutize it against the document first.
   function resolveImage(src, baseUrl) {
@@ -200,7 +221,7 @@
         if (!r.ok) throw new Error("flowshot: failed to load " + source + " (" + r.status + ")");
         return r.json();
       }).then(function (d) { self._init(d); }).catch(function (e) {
-        container.textContent = e.message;
+        self._showFallback(e.message);
       });
     } else {
       this.baseUrl = this.opts.base || "";
@@ -211,12 +232,26 @@
   Flowshot.prototype._init = function (demo) {
     this.demo = demo || {};
     this.steps = Array.isArray(demo.steps) ? demo.steps : [];
-    if (!this.steps.length) { this.container.textContent = "flowshot: demo has no steps"; return; }
+    var errors = validateDemoDocument(this.demo);
+    if (errors.length) { this._showFallback("Invalid demo: " + errors.join("; ")); return; }
     this._setupAnalytics();
     this._build();
     this._emitEvent("ready", {});
     this.goTo(0);
     if (this.opts.autoplay || this.demo.autoplay) this._startAutoplay();
+  };
+
+  Flowshot.prototype._showFallback = function (message) {
+    if (typeof console !== "undefined" && console.warn) console.warn("flowshot:", message);
+    var box = el("div", "fs-fallback", { role: "status" });
+    var title = el("strong");
+    title.textContent = "flowshot demo unavailable";
+    var detail = el("span");
+    detail.textContent = message || "The demo could not be loaded.";
+    box.appendChild(title);
+    box.appendChild(detail);
+    this.container.textContent = "";
+    this.container.appendChild(box);
   };
 
   Flowshot.prototype._build = function () {
@@ -617,6 +652,8 @@
       beacon: this.opts.analyticsUrl || (this.demo.analytics && this.demo.analytics.beacon) || "",
       furthestIndex: 0,
       complete: false,
+      readyEmitted: false,
+      viewedSteps: {},
       lastChapter: "",
       dropped: false
     };
@@ -632,7 +669,10 @@
 
   Flowshot.prototype._trackStepView = function (index, step) {
     if (index > this._analytics.furthestIndex) this._analytics.furthestIndex = index;
-    this._emitEvent("step_view", { index: index, id: step.id || "", type: stepType(step) });
+    if (!this._analytics.viewedSteps[index]) {
+      this._analytics.viewedSteps[index] = true;
+      this._emitEvent("step_view", { index: index, id: step.id || "", type: stepType(step) });
+    }
     var chapter = this._currentChapterId();
     if (chapter && chapter !== this._analytics.lastChapter) {
       this._analytics.lastChapter = chapter;
@@ -646,6 +686,10 @@
 
   Flowshot.prototype._emitEvent = function (type, payload) {
     if (this._analytics.disabled) return;
+    if (type === "ready") {
+      if (this._analytics.readyEmitted) return;
+      this._analytics.readyEmitted = true;
+    }
     var fullPayload = payload || {};
     fullPayload.title = this.demo.title || "";
     if (typeof this.opts.onEvent === "function") this.opts.onEvent(type, fullPayload);

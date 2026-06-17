@@ -58,6 +58,29 @@ test("player analytics can be disabled", async () => {
   assert.deepEqual(events, []);
 });
 
+test("player renders a fallback for invalid demos without throwing", async () => {
+  const env = await loadPlayer();
+  assert.doesNotThrow(() => new env.Flowshot(env.container, { steps: [{ caption: "Missing image" }] }));
+  const fallback = findClass(env.container, "fs-fallback");
+  assert.ok(fallback);
+  assert.match(collectText(fallback), /demo unavailable/);
+  assert.match(collectText(fallback), /image is required/);
+});
+
+test("player dedupes repeated step_view events for the same index", async () => {
+  const env = await loadPlayer();
+  const events = [];
+  const player = new env.Flowshot(env.container, { steps: [{ image: "shots/01.png" }, { image: "shots/02.png" }] }, {
+    onEvent: (type, payload) => events.push({ type, payload })
+  });
+  player.goTo(0);
+  player.goTo(0);
+  player.goTo(1);
+  player.goTo(1);
+  assert.deepEqual(events.filter((event) => event.type === "ready").map((event) => event.type), ["ready"]);
+  assert.deepEqual(events.filter((event) => event.type === "step_view").map((event) => event.payload.index), [0, 1]);
+});
+
 test("player applies brand theme presets and explicit accent overrides", async () => {
   const env = await loadPlayer();
   const player = new env.Flowshot(env.container, {
@@ -97,6 +120,14 @@ function findButton(node, text) {
 
 function findTag(node, tag) {
   return find(node, (child) => child.tagName === tag.toUpperCase());
+}
+
+function findClass(node, className) {
+  return find(node, (child) => (child.className || "").split(/\s+/).includes(className));
+}
+
+function collectText(node) {
+  return [node.textContent, ...(node.children || []).map(collectText)].join("");
 }
 
 function find(node, predicate) {
