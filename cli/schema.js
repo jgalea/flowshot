@@ -144,6 +144,21 @@ function validateVideoStep(step, at, errors) {
   } else {
     if (typeof step.video.src !== "string" || !step.video.src) errors.push(`${at}.video.src is required`);
     if (step.video.poster != null && typeof step.video.poster !== "string") errors.push(`${at}.video.poster must be a string`);
+    if (step.video.transcript != null && typeof step.video.transcript !== "string") errors.push(`${at}.video.transcript must be a string`);
+    if (step.video.tracks != null) {
+      if (!Array.isArray(step.video.tracks)) {
+        errors.push(`${at}.video.tracks must be an array`);
+      } else {
+        step.video.tracks.forEach((track, i) => {
+          const trackAt = `${at}.video.tracks[${i}]`;
+          if (!track || typeof track !== "object") { errors.push(`${trackAt} must be an object`); return; }
+          if (typeof track.src !== "string" || !track.src) errors.push(`${trackAt}.src is required`);
+          if (typeof track.srclang !== "string" || !track.srclang) errors.push(`${trackAt}.srclang is required`);
+          if (typeof track.label !== "string" || !track.label) errors.push(`${trackAt}.label is required`);
+          if (track.default != null && typeof track.default !== "boolean") errors.push(`${trackAt}.default must be a boolean`);
+        });
+      }
+    }
   }
   ["autoplay", "muted", "loop", "controls", "advanceOnEnd"].forEach((key) => {
     if (step[key] != null && typeof step[key] !== "boolean") errors.push(`${at}.${key} must be a boolean`);

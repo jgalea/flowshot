@@ -85,6 +85,25 @@ test("demo video step requires video.src and boolean playback flags", () => {
   assert.ok(errors.some((e) => e.includes("autoplay")));
 });
 
+test("demo video step validates caption tracks and transcript", () => {
+  assert.deepEqual(validateDemo({
+    steps: [{
+      type: "video",
+      video: {
+        src: "media/demo.webm",
+        tracks: [{ src: "media/demo.vtt", srclang: "en", label: "English", default: true }],
+        transcript: "media/demo-transcript.txt"
+      }
+    }]
+  }), []);
+  const errors = validateDemo({ steps: [{ type: "video", video: { src: "media/demo.webm", tracks: [{ src: "", default: "yes" }], transcript: 42 } }] });
+  assert.ok(errors.some((e) => e.includes("tracks[0].src")));
+  assert.ok(errors.some((e) => e.includes("tracks[0].srclang")));
+  assert.ok(errors.some((e) => e.includes("tracks[0].label")));
+  assert.ok(errors.some((e) => e.includes("tracks[0].default")));
+  assert.ok(errors.some((e) => e.includes("video.transcript")));
+});
+
 test("demo card validates required fields and goTo shape", () => {
   const errors = validateDemo({ steps: [{ type: "card", buttons: [{ text: "Bad", goTo: "elsewhere" }], blur: "max" }] });
   assert.ok(errors.some((e) => e.includes("title")));

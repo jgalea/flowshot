@@ -85,7 +85,16 @@
       "type": "video",
       "video": {
         "src": "media/flowshot-demo.webm",
-        "poster": "shots/02.png"
+        "poster": "shots/02.png",
+        "tracks": [
+          {
+            "src": "media/flowshot-demo.vtt",
+            "srclang": "en",
+            "label": "English",
+            "default": true
+          }
+        ],
+        "transcript": "media/flowshot-demo-transcript.txt"
       },
       "caption": "Video steps can show a short screen recording with the same overlay system.",
       "focus": "zoom",

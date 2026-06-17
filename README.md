@@ -116,7 +116,12 @@ Video steps render a native `<video>` in the same stage as screenshots, so capti
 ```json
 {
   "type": "video",
-  "video": { "src": "media/clip.webm", "poster": "shots/02.png" },
+  "video": {
+    "src": "media/clip.webm",
+    "poster": "shots/02.png",
+    "tracks": [{ "src": "media/clip.en.vtt", "srclang": "en", "label": "English", "default": true }],
+    "transcript": "media/clip-transcript.txt"
+  },
   "caption": "Watch the import finish.",
   "autoplay": true,
   "muted": true,
@@ -126,7 +131,7 @@ Video steps render a native `<video>` in the same stage as screenshots, so capti
 }
 ```
 
-Use `.mp4` or `.webm` for portable embeds. HLS (`.m3u8`) is only supported where the browser can play it natively, such as Safari; flowshot does not bundle hls.js.
+Use `.mp4` or `.webm` for portable embeds. HLS (`.m3u8`) is only supported where the browser can play it natively, such as Safari; flowshot does not bundle hls.js. Video steps can include provided WebVTT caption tracks and an optional transcript string or transcript file path; flowshot renders tracks as native `<track kind="captions">` elements and shows transcripts in a collapsible panel.
 
 Shot, card, video, and form steps can set `focus` to `"hotspot"`, `"cursor"`, `"zoom"`, or `"spotlight"`. `hotspot` keeps the classic outlined target, `cursor` adds a synthetic cursor at the hotspot, `zoom` gently scales toward the target region, and `spotlight` dims the surrounding stage. Motion is restrained and gated by `prefers-reduced-motion`; reduced-motion users get the static state without glide/zoom transitions.
 
@@ -310,7 +315,11 @@ flowshot preview demo/demo.json          # serve the demo folder
     },
     {
       "type": "video",
-      "video": { "src": "media/clip.webm", "poster": "shots/01.png" },
+      "video": {
+        "src": "media/clip.webm",
+        "poster": "shots/01.png",
+        "tracks": [{ "src": "media/clip.en.vtt", "srclang": "en", "label": "English" }]
+      },
       "caption": "Show a short screen recording.",
       "muted": true
     }

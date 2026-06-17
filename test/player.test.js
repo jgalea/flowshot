@@ -330,6 +330,31 @@ test("player applies optional cursor zoom and spotlight focus styles", async () 
   assert.equal(player.dom.spotlight.style.display, "block");
 });
 
+test("player renders video caption tracks and transcript panel", async () => {
+  const env = await loadPlayer();
+  const player = new env.Flowshot(env.container, {
+    steps: [{
+      type: "video",
+      video: {
+        src: "media/demo.webm",
+        tracks: [{ src: "captions/en.vtt", srclang: "en", label: "English", default: true }],
+        transcript: "This short video shows the import finishing."
+      },
+      muted: true,
+      controls: true
+    }]
+  }, { base: "http://example.test/demo/demo.json" });
+  const track = findTag(player.dom.video, "track");
+  assert.ok(track);
+  assert.equal(track.getAttribute("kind"), "captions");
+  assert.equal(track.getAttribute("src"), "http://example.test/demo/captions/en.vtt");
+  assert.equal(track.getAttribute("srclang"), "en");
+  assert.equal(track.getAttribute("label"), "English");
+  assert.equal(track.hasAttribute("default"), true);
+  assert.equal(player.dom.transcript.hasAttribute("hidden"), false);
+  assert.match(player.dom.transcriptBody.textContent, /import finishing/);
+});
+
 async function loadPlayer(options = {}) {
   const document = new FakeDocument();
   document.referrer = options.referrer || "";

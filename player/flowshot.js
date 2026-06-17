@@ -61,6 +61,8 @@
     ".fs-resume{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0;padding:9px 10px;",
     "border:1px solid #dbe3ef;border-radius:8px;background:var(--fs-surface);color:var(--fs-text);font-size:13px}",
     ".fs-resume[hidden]{display:none}.fs-resume span{margin-right:auto;color:var(--fs-muted)}",
+    ".fs-transcript{margin:10px 0 0;border:1px solid #dbe3ef;border-radius:8px;background:var(--fs-surface);color:var(--fs-text);font-size:13px}",
+    ".fs-transcript[hidden]{display:none}.fs-transcript summary{cursor:pointer;font-weight:700;padding:9px 10px}.fs-transcript div{padding:0 10px 10px;line-height:1.5;color:var(--fs-muted);white-space:pre-wrap}",
     ".fs-card{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;",
     "padding:32px;z-index:2;background:var(--fs-card-bg)}",
     ".fs-card[hidden]{display:none}",
@@ -246,6 +248,8 @@
         }
       }
       if (type === "video" && (!step.video || typeof step.video.src !== "string" || !step.video.src)) errors.push(at + ".video.src is required");
+      if (type === "video" && step.video && step.video.tracks != null && !Array.isArray(step.video.tracks)) errors.push(at + ".video.tracks must be an array");
+      if (type === "video" && step.video && step.video.transcript != null && typeof step.video.transcript !== "string") errors.push(at + ".video.transcript must be a string");
       if (type === "form" && (typeof step.title !== "string" || !step.title || !Array.isArray(step.fields))) errors.push(at + ".form is invalid");
     }
     return errors;
@@ -428,9 +432,16 @@
     resume.appendChild(resumeText);
     resume.appendChild(resumeBtn);
     resume.appendChild(restartBtn);
+    var transcript = el("details", "fs-transcript", { hidden: "" });
+    var transcriptSummary = el("summary");
+    transcriptSummary.textContent = "Transcript";
+    var transcriptBody = el("div");
+    transcript.appendChild(transcriptSummary);
+    transcript.appendChild(transcriptBody);
 
     root.appendChild(stage);
     root.appendChild(live);
+    root.appendChild(transcript);
     root.appendChild(resume);
     root.appendChild(controls);
     this.container.textContent = "";
@@ -439,6 +450,7 @@
     this.dom = {
       root: root, stage: stage, img: img, video: video, card: card, hotspot: hotspot, caption: caption, bar: bar,
       spotlight: spotlight, cursor: cursor,
+      transcript: transcript, transcriptBody: transcriptBody,
       live: live, resume: resume, resumeText: resumeText, resumeBtn: resumeBtn, restartBtn: restartBtn,
       prev: prev, next: next, dots: dots, count: count, chapterBtn: chapterBtn, chapterMenu: chapterMenu
     };
@@ -502,6 +514,7 @@
     }
     else {
       this._hideCard();
+      this._hideTranscript();
       dom.video.style.display = "none";
       dom.img.style.display = "block";
       dom.img.className = "fs-img";
@@ -556,6 +569,7 @@
     dom.caption.style.display = "none";
     dom.video.style.display = "none";
     dom.video.className = "fs-video";
+    this._hideTranscript();
 
     if (step.background) {
       dom.img.style.display = "block";
@@ -597,6 +611,7 @@
     dom.video.style.display = "none";
     dom.img.style.display = "none";
     dom.img.className = "fs-img";
+    this._hideTranscript();
 
     var inner = el("div", "fs-card-inner");
     var title = el("h2", "fs-card-title");
@@ -735,6 +750,7 @@
     dom.img.className = "fs-img";
     video.style.display = "block";
     video.className = "fs-video";
+    video.textContent = "";
     video.src = resolveImage(opts.src, this.baseUrl);
     if (opts.poster) video.poster = resolveImage(opts.poster, this.baseUrl);
     else video.removeAttribute("poster");
@@ -743,9 +759,48 @@
     video.loop = step.loop === true;
     video.controls = step.controls === true || reduced;
     video.autoplay = step.autoplay !== false && !reduced;
+    this._renderTracks(video, opts.tracks);
+    this._renderTranscript(opts.transcript);
     if (video.autoplay) {
       var play = video.play();
       if (play && play.catch) play.catch(function () {});
+    }
+  };
+
+  Flowshot.prototype._renderTracks = function (video, tracks) {
+    if (!Array.isArray(tracks)) return;
+    for (var i = 0; i < tracks.length; i++) {
+      var spec = tracks[i] || {};
+      if (!spec.src) continue;
+      var track = el("track", "", { kind: "captions", src: resolveImage(spec.src, this.baseUrl) });
+      if (spec.srclang) track.setAttribute("srclang", spec.srclang);
+      if (spec.label) track.setAttribute("label", spec.label);
+      if (spec.default) {
+        track.default = true;
+        track.setAttribute("default", "");
+      }
+      video.appendChild(track);
+    }
+  };
+
+  Flowshot.prototype._renderTranscript = function (transcript) {
+    if (!this.dom || !this.dom.transcript) return;
+    this._hideTranscript();
+    if (!transcript) return;
+    this.dom.transcript.removeAttribute("hidden");
+    var body = this.dom.transcriptBody;
+    if ((/\.(txt|md|vtt)$/i.test(transcript) || transcript.indexOf("/") !== -1) && typeof fetch === "function") {
+      body.textContent = "Loading transcript...";
+      fetch(resolveImage(transcript, this.baseUrl)).then(function (r) {
+        if (!r.ok) throw new Error("transcript failed");
+        return r.text();
+      }).then(function (text) {
+        body.textContent = text;
+      }).catch(function () {
+        body.textContent = transcript;
+      });
+    } else {
+      body.textContent = transcript;
     }
   };
 
@@ -766,10 +821,18 @@
     this.dom.card.setAttribute("hidden", "");
   };
 
+  Flowshot.prototype._hideTranscript = function () {
+    if (!this.dom || !this.dom.transcript) return;
+    this.dom.transcript.setAttribute("hidden", "");
+    this.dom.transcript.open = false;
+    this.dom.transcriptBody.textContent = "";
+  };
+
   Flowshot.prototype._stopStepVideo = function () {
     if (!this.dom || !this.dom.video) return;
     var video = this.dom.video;
     video.pause();
+    video.textContent = "";
     video.removeAttribute("src");
     video.load();
     video.style.display = "none";
