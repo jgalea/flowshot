@@ -17,6 +17,7 @@ Usage:
   flowshot capture <flow.json> [options]   Capture a flow into demo.json + screenshots
   flowshot validate <file.json>            Validate a flow or demo document
   flowshot preview <demo.json>             Serve and open a demo in the browser
+  flowshot share <demo.json> [options]     Emit a static share page with OG/Twitter meta
 
 Capture options:
   --out <dir>      Output directory (default: demo)
@@ -29,6 +30,10 @@ Capture options:
 Preview options:
   --port <n>       Port (default: 8080)
   --no-open        Do not open the browser automatically
+
+Share options:
+  --out <file>      Output HTML file (default: share.html)
+  --base <url>      Public base URL used to absolutize demo and poster URLs
 `;
 
 async function main() {
@@ -40,6 +45,7 @@ async function main() {
   if (cmd === "capture") return cmdCapture(rest);
   if (cmd === "validate") return cmdValidate(rest);
   if (cmd === "preview") return cmdPreview(rest);
+  if (cmd === "share") return cmdShare(rest);
 
   process.stderr.write(`Unknown command: ${cmd}\n\n${HELP}`);
   process.exitCode = 1;
@@ -86,6 +92,34 @@ async function cmdValidate(argv) {
   } else {
     process.stdout.write(`Valid ${kind} file (${doc.steps.length} steps).\n`);
   }
+}
+
+async function cmdShare(argv) {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      out: { type: "string" },
+      base: { type: "string" }
+    }
+  });
+  const demoPath = positionals[0];
+  if (!demoPath) { process.stderr.write("share: missing <demo.json>\n"); process.exitCode = 1; return; }
+  const demo = JSON.parse(await readFile(demoPath, "utf8"));
+  const errors = validateDemo(demo);
+  if (errors.length) {
+    process.stderr.write(`Invalid demo file:\n  - ${errors.join("\n  - ")}\n`);
+    process.exitCode = 1;
+    return;
+  }
+  const out = resolve(values.out || "share.html");
+  const demoUrl = publicUrl(values.base, demoPath, basename(demoPath));
+  const posterUrl = demo.poster ? publicUrl(values.base, demoPath, demo.poster) : "";
+  const title = demo.title || "flowshot demo";
+  const description = demo.description || "";
+  const html = renderSharePage({ title, description, posterUrl, demoUrl });
+  await import("node:fs/promises").then(({ writeFile }) => writeFile(out, html));
+  process.stdout.write(`Wrote ${out}\n`);
 }
 
 const MIME = {
@@ -141,6 +175,53 @@ function openCmd() {
   if (process.platform === "darwin") return "open";
   if (process.platform === "win32") return "start";
   return "xdg-open";
+}
+
+function publicUrl(base, demoPath, value) {
+  if (!value) return "";
+  if (/^([a-z]+:)?\/\//i.test(value) || value.charAt(0) === "/") return value;
+  if (base) {
+    var normalized = base.endsWith("/") ? base : base + "/";
+    return new URL(value, normalized).href;
+  }
+  if (value === basename(demoPath)) return value;
+  return value;
+}
+
+function renderSharePage({ title, description, posterUrl, demoUrl }) {
+  const meta = [
+    ["property", "og:type", "website"],
+    ["property", "og:title", title],
+    ["property", "og:description", description],
+    ["property", "og:image", posterUrl],
+    ["name", "twitter:card", posterUrl ? "summary_large_image" : "summary"],
+    ["name", "twitter:title", title],
+    ["name", "twitter:description", description],
+    ["name", "twitter:image", posterUrl]
+  ].filter((item) => item[2]);
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escapeHtml(title)}</title>
+${meta.map(([kind, key, value]) => `<meta ${kind}="${escapeAttr(key)}" content="${escapeAttr(value)}">`).join("\n")}
+<style>html,body{margin:0;min-height:100%;background:transparent}body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}#app{width:min(100%,1100px);margin:0 auto}</style>
+</head>
+<body>
+<div id="app" data-flowshot="${escapeAttr(demoUrl)}"></div>
+<script src="flowshot.js"></script>
+</body>
+</html>
+`;
+}
+
+function escapeHtml(value) {
+  return String(value || "").replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch]);
+}
+
+function escapeAttr(value) {
+  return escapeHtml(value).replace(/"/g, "&quot;");
 }
 
 main().catch((e) => { process.stderr.write((e && e.message ? e.message : String(e)) + "\n"); process.exitCode = 1; });

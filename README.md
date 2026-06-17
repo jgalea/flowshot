@@ -60,6 +60,12 @@ flowshot capture my-flow.json --out demo
 flowshot preview demo/demo.json
 ```
 
+Generate a crawler-friendly share page when you want rich link previews:
+
+```
+flowshot share demo/demo.json --out demo/share.html --base https://example.com/demos/add-feed/
+```
+
 ## The flow file
 
 Each step describes one screen plus the action that advances to the next. The screenshot is taken in the state shown; the hotspot is drawn on the element you act on.
@@ -205,6 +211,8 @@ Personalization variables let one demo adapt per viewer without executable paylo
 }
 ```
 
+Share pages are build-time HTML files for crawlers that do not run JavaScript. Add optional top-level `description` and `poster` fields to `demo.json`, then run `flowshot share`. The generated page bakes `og:title`, `og:description`, `og:image`, and Twitter card tags into the HTML and embeds the normal player pointed at the same demo.
+
 ## Theme presets and blog embeds
 
 Use `demo.theme.preset` or `data-preset` for brand-ready embeds:
@@ -307,6 +315,8 @@ flowshot preview demo/demo.json          # serve the demo folder
 ```json
 {
   "title": "Add your first feed",
+  "description": "A short walkthrough for publishing link previews.",
+  "poster": "shots/01.png",
   "theme": { "accent": "#2563eb" },
   "size": { "width": 1280, "height": 800 },
   "chapters": [{ "id": "intro", "title": "Intro", "start": 0 }],

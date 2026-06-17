@@ -151,6 +151,18 @@ test("demo analytics beacon must be a string", () => {
   assert.ok(errors.some((e) => e.includes("analytics.dataLayer")));
 });
 
+test("demo share metadata accepts description and poster", () => {
+  assert.deepEqual(validateDemo({
+    title: "Share demo",
+    description: "A useful product walkthrough.",
+    poster: "shots/share.png",
+    steps: [{ image: "shots/01.png" }]
+  }), []);
+  const errors = validateDemo({ description: 42, poster: false, steps: [{ image: "shots/01.png" }] });
+  assert.ok(errors.some((e) => e.includes("description")));
+  assert.ok(errors.some((e) => e.includes("poster")));
+});
+
 test("demo variables must be scalar defaults", () => {
   assert.deepEqual(validateDemo({ variables: { company: "Acme", count: 3, enabled: true }, steps: [{ image: "shots/01.png" }] }), []);
   const errors = validateDemo({ variables: { company: { name: "Acme" } }, steps: [{ image: "shots/01.png" }] });

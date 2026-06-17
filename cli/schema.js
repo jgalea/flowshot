@@ -74,6 +74,8 @@ export function validateDemo(demo) {
   if (demo.size && (!isPosInt(demo.size.width) || !isPosInt(demo.size.height))) {
     errors.push("size must have positive integer width and height");
   }
+  if (demo.description != null && typeof demo.description !== "string") errors.push("description must be a string");
+  if (demo.poster != null && typeof demo.poster !== "string") errors.push("poster must be a string");
   if (demo.analytics != null) {
     if (typeof demo.analytics !== "object") errors.push("analytics must be an object");
     else {
