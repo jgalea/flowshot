@@ -157,9 +157,9 @@
       "zoomLevel": 1,
       "hotspot": {
         "x": 4.8,
-        "y": 83.7,
+        "y": 5,
         "w": 90.3,
-        "h": 6.3
+        "h": 46.6
       },
       "chapter": "automation"
     },
@@ -198,10 +198,10 @@
       "focus": "hotspot",
       "zoomLevel": 1,
       "hotspot": {
-        "x": 1.6,
-        "y": 31.8,
-        "w": 35.3,
-        "h": 20.3
+        "x": 6.9,
+        "y": 25.3,
+        "w": 87.5,
+        "h": 23
       },
       "chapter": "display"
     },
