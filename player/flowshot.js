@@ -85,11 +85,13 @@
     ".fs-card-title{font-size:clamp(26px,4vw,44px);line-height:1.15;font-weight:520;letter-spacing:0;text-wrap:balance;font-kerning:normal;text-rendering:optimizeLegibility;margin:0}",
     ".fs-card-subtitle{font-size:16px;line-height:1.55;margin:12px auto 0;max-width:540px;color:var(--fs-card-text)}",
     ".fs-card-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:20px}",
-    ".fs-card-btn{appearance:none;border:1px solid var(--fs-accent);background:var(--fs-accent);color:#fff;",
-    "font-size:14px;font-weight:700;min-height:40px;padding:0 16px;border-radius:8px;cursor:pointer;",
-    "box-shadow:0 1px 2px rgba(15,23,42,.16),0 0 0 1px color-mix(in srgb,var(--fs-accent) 18%,transparent);transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}",
-    ".fs-card-btn:hover{background:color-mix(in srgb,var(--fs-accent) 88%,#000);border-color:color-mix(in srgb,var(--fs-accent) 88%,#000);box-shadow:0 2px 4px rgba(15,23,42,.16)}",
-    ".fs-card-btn:active{transform:translateY(1px);box-shadow:0 1px 2px rgba(15,23,42,.12)}.fs-card-btn[disabled]{opacity:.55;cursor:default;transform:none}",
+    ".fs-card-btn{appearance:none;border:0;background:var(--fs-accent);color:#fff;",
+    "font-size:13.5px;font-weight:500;letter-spacing:.005em;padding:11px 20px;border-radius:999px;cursor:pointer;",
+    "box-shadow:0 1px 2px rgba(15,23,42,.05),0 6px 16px color-mix(in srgb,var(--fs-accent) 20%,transparent);transition:transform .16s ease,box-shadow .16s ease,filter .16s ease}",
+    ".fs-card-btn:hover{filter:brightness(1.04);transform:translateY(-1px);box-shadow:0 2px 6px rgba(15,23,42,.07),0 10px 22px color-mix(in srgb,var(--fs-accent) 24%,transparent)}",
+    ".fs-card-btn:active{transform:translateY(0);filter:brightness(.99);box-shadow:0 1px 3px rgba(15,23,42,.09)}.fs-card-btn[disabled]{opacity:.5;cursor:default;transform:none;filter:none}",
+    ".fs-card-btn.is-ghost{background:color-mix(in srgb,var(--fs-accent) 8%,#fff);color:color-mix(in srgb,var(--fs-accent) 82%,#000);box-shadow:none;border:1px solid color-mix(in srgb,var(--fs-accent) 24%,transparent)}",
+    ".fs-card-btn.is-ghost:hover{background:color-mix(in srgb,var(--fs-accent) 14%,#fff);border-color:color-mix(in srgb,var(--fs-accent) 38%,transparent);box-shadow:0 4px 12px rgba(15,23,42,.06)}",
     ".fs-form{display:grid;gap:12px;margin-top:18px;text-align:left;text-shadow:none}",
     ".fs-field{display:grid;gap:5px}.fs-field label{font-size:13px;font-weight:700;color:var(--fs-card-text)}",
     ".fs-field input{width:100%;min-height:40px;border:1px solid #cbd5e1;border-radius:8px;padding:0 10px;",
@@ -1137,7 +1139,7 @@
   Flowshot.prototype._appendCardButton = function (actions, spec) {
     var self = this;
     spec = spec || {};
-    var button = el("button", "fs-card-btn", { type: "button" });
+    var button = el("button", "fs-card-btn" + (spec.variant === "ghost" ? " is-ghost" : ""), { type: "button" });
     button.textContent = this._text(spec.text) || "Continue";
     var targetError = validateGoToTarget(spec.goTo, this.demo);
     if (targetError) {

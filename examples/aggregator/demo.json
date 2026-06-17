@@ -71,19 +71,23 @@
         },
         {
           "text": "Add a source",
-          "goTo": "#sources"
+          "goTo": "#sources",
+          "variant": "ghost"
         },
         {
           "text": "Automate posts",
-          "goTo": "#automation"
+          "goTo": "#automation",
+          "variant": "ghost"
         },
         {
           "text": "Improve with AI",
-          "goTo": "#ai"
+          "goTo": "#ai",
+          "variant": "ghost"
         },
         {
           "text": "Show the feed",
-          "goTo": "#display"
+          "goTo": "#display",
+          "variant": "ghost"
         }
       ],
       "chapter": "outcome"
