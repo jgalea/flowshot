@@ -445,7 +445,7 @@ function resolveMedia(src) {
 }
 
 function stepKind(step) {
-  if (step && step.form) return "form";
+  if (step && (step.type === "form" || step.form)) return "form";
   if (step && step.type === "card") return "card";
   if (step && step.type === "video") return "video";
   return "shot";
@@ -476,17 +476,11 @@ function newStep(kind) {
   }
   if (kind === "form") {
     return {
-      type: "card",
+      type: "form",
       title: "Request a demo",
       subtitle: "Collect a short response before the next step.",
-      background: "",
-      blur: "medium",
-      buttons: [{ text: "Submit", goTo: "next" }],
-      form: {
-        fields: [{ label: "Email", name: "email", type: "email" }],
-        submitText: "Submit",
-        action: "next"
-      }
+      fields: [{ label: "Email", name: "email", type: "email", required: true }],
+      submit: { text: "Submit" }
     };
   }
   return { image: "../examples/structured/shots/01.png", caption: "", hotspot: null, cta: null };
@@ -514,22 +508,23 @@ function setStepKind(step, kind) {
     step.loop = step.loop === true;
     step.controls = step.controls !== false;
     step.advanceOnEnd = step.advanceOnEnd === true;
+  } else if (kind === "form") {
+    delete step.image; delete step.video; delete step.hotspot; delete step.cta; delete step.caption; delete step.background; delete step.blur; delete step.buttons; delete step.form;
+    step.type = "form";
+    step.title = step.title || "Request a demo";
+    step.subtitle = step.subtitle || "";
+    if (!Array.isArray(step.fields) || !step.fields.length) step.fields = [{ label: "Email", name: "email", type: "email", required: true }];
+    step.submit = step.submit || { text: "Submit" };
   } else {
-    var asForm = kind === "form";
     var background = step.background || step.image || (step.video && step.video.poster) || "";
     delete step.image; delete step.video; delete step.hotspot; delete step.cta; delete step.autoplay; delete step.muted; delete step.loop; delete step.controls; delete step.advanceOnEnd;
     step.type = "card";
-    step.title = step.title || (asForm ? "Request a demo" : label || "Choose a path");
+    step.title = step.title || (label || "Choose a path");
     step.subtitle = step.subtitle || "";
     step.background = background;
     step.blur = step.blur || "medium";
-    if (!Array.isArray(step.buttons) || !step.buttons.length) step.buttons = [{ text: asForm ? "Submit" : "Continue", goTo: "next" }];
-    if (asForm) {
-      step.form = step.form || { fields: [{ label: "Email", name: "email", type: "email" }], submitText: step.buttons[0].text || "Submit", action: step.buttons[0].goTo || "next" };
-      step.buttons = [{ text: step.form.submitText || "Submit", goTo: step.form.action || "next" }];
-    } else {
-      delete step.form;
-    }
+    if (!Array.isArray(step.buttons) || !step.buttons.length) step.buttons = [{ text: "Continue", goTo: "next" }];
+    delete step.fields; delete step.submit; delete step.form;
   }
 }
 
@@ -693,39 +688,48 @@ function appendCardFields(group, step) {
 }
 
 function appendFormFields(group, step) {
-  step.form = step.form || { fields: [], submitText: "Submit", action: "next" };
+  if (step.form) {
+    step.fields = Array.isArray(step.form.fields) ? step.form.fields : [];
+    step.submit = {
+      text: step.form.submitText || (step.buttons && step.buttons[0] && step.buttons[0].text) || "Submit",
+      action: step.form.action || (step.buttons && step.buttons[0] && step.buttons[0].goTo) || ""
+    };
+    delete step.form;
+    delete step.buttons;
+  }
+  step.type = "form";
+  if (!Array.isArray(step.fields)) step.fields = [];
+  step.submit = step.submit || { text: "Submit" };
   group.appendChild(fieldInput("Title", step.title || "", function (value) { step.title = value; refreshAll(); }));
   group.appendChild(fieldText("Subtitle", step.subtitle || "", function (value) { step.subtitle = value; refreshAll(); }));
-  group.appendChild(fieldInput("Background image", step.background || "", function (value) { step.background = value; refreshAll(); }, "shots/01.png"));
-  group.appendChild(fieldSelect("Blur", step.blur || "medium", BLURS.map(function (b) { return [b, b]; }), function (value) { step.blur = value; refreshAll(); }));
   var fg = el("div", "group");
   fg.appendChild(groupTitle("Fields"));
-  if (!Array.isArray(step.form.fields)) step.form.fields = [];
-  step.form.fields.forEach(function (field, i) {
+  step.fields.forEach(function (field, i) {
     var row = el("div", "mini-row");
     row.appendChild(compactInput("Label", field.label || "", function (value) { field.label = value; refreshAll(); }));
     row.appendChild(compactInput("Name", field.name || "", function (value) { field.name = value; refreshAll(); }));
-    row.appendChild(smallButton("x", false, function () { step.form.fields.splice(i, 1); render(); }, "warn"));
+    row.appendChild(smallButton("x", false, function () { step.fields.splice(i, 1); render(); }, "warn"));
     fg.appendChild(row);
   });
   fg.appendChild(button("Add field", false, function () {
-    step.form.fields.push({ label: "New field", name: "field_" + (step.form.fields.length + 1), type: "text" });
+    step.fields.push({ label: "New field", name: "field_" + (step.fields.length + 1), type: "text", required: true });
     render();
   }));
   group.appendChild(fg);
   var sg = el("div", "group");
   sg.appendChild(groupTitle("Submit"));
-  sg.appendChild(fieldInput("Button label", step.form.submitText || "Submit", function (value) {
-    step.form.submitText = value;
-    step.buttons = [{ text: value || "Submit", goTo: step.form.action || "next" }];
+  sg.appendChild(fieldInput("Button label", (step.submit && step.submit.text) || "Submit", function (value) {
+    step.submit = step.submit || {};
+    step.submit.text = value || "Submit";
     refreshAll();
   }));
-  sg.appendChild(goToField("Action", step.form.action || "next", function (value) {
-    step.form.action = value;
-    step.buttons = [{ text: step.form.submitText || "Submit", goTo: value }];
+  sg.appendChild(fieldInput("Action URL", (step.submit && step.submit.action) || "", function (value) {
+    step.submit = step.submit || {};
+    if (value) step.submit.action = value;
+    else delete step.submit.action;
     refreshAll();
-  }));
-  sg.appendChild(hint("Form authoring is exported as a schema-compatible card step with form metadata because the current schema does not define type=form."));
+  }, "https://example.com/leads"));
+  sg.appendChild(hint("Form steps export as native type=form demo steps and validate against cli/schema.js."));
   group.appendChild(sg);
 }
 
@@ -892,14 +896,14 @@ function renderCardStage(stage, step, isForm) {
   }
   if (isForm) {
     var fields = el("div", "form-fields");
-    var formFields = step.form && Array.isArray(step.form.fields) ? step.form.fields : [];
+    var formFields = Array.isArray(step.fields) ? step.fields : (step.form && Array.isArray(step.form.fields) ? step.form.fields : []);
     formFields.forEach(function (field) {
       var item = el("span");
       item.textContent = field.label || field.name || "Field";
       fields.appendChild(item);
     });
     var submit = el("span");
-    submit.textContent = (step.form && step.form.submitText) || "Submit";
+    submit.textContent = (step.submit && step.submit.text) || (step.form && step.form.submitText) || "Submit";
     fields.appendChild(submit);
     inner.appendChild(fields);
   } else if (Array.isArray(step.buttons) && step.buttons.length) {
@@ -997,7 +1001,7 @@ function cleanStep(step) {
   var kind = stepKind(out);
   if (!out.chapter) delete out.chapter;
   if (kind === "shot") {
-    delete out.type; delete out.video; delete out.title; delete out.subtitle; delete out.background; delete out.blur; delete out.buttons; delete out.form;
+    delete out.type; delete out.video; delete out.title; delete out.subtitle; delete out.background; delete out.blur; delete out.buttons; delete out.form; delete out.fields; delete out.submit;
     if (!out.caption) delete out.caption;
     if (!out.cta || !out.cta.url) delete out.cta;
     if (out.hotspot == null) out.hotspot = null;
@@ -1013,8 +1017,26 @@ function cleanStep(step) {
     ["autoplay", "muted", "loop", "controls", "advanceOnEnd"].forEach(function (key) { out[key] = out[key] === true; });
     return out;
   }
+  if (kind === "form") {
+    out.type = "form";
+    delete out.image; delete out.video; delete out.hotspot; delete out.cta; delete out.caption; delete out.background; delete out.blur; delete out.buttons; delete out.form;
+    if (!out.subtitle) delete out.subtitle;
+    if (!Array.isArray(out.fields)) out.fields = [];
+    out.fields = out.fields.map(function (field) {
+      return {
+        name: field.name || "",
+        label: field.label || "",
+        type: field.type === "email" ? "email" : "text",
+        required: field.required !== false
+      };
+    });
+    out.submit = out.submit || {};
+    if (!out.submit.text) out.submit.text = "Submit";
+    if (!out.submit.action) delete out.submit.action;
+    return out;
+  }
   out.type = "card";
-  delete out.image; delete out.video; delete out.hotspot; delete out.cta; delete out.caption;
+  delete out.image; delete out.video; delete out.hotspot; delete out.cta; delete out.caption; delete out.fields; delete out.submit;
   if (!out.subtitle) delete out.subtitle;
   if (!out.background) delete out.background;
   if (!out.blur) delete out.blur;
@@ -1022,14 +1044,7 @@ function cleanStep(step) {
   out.buttons = out.buttons.map(function (buttonSpec) {
     return { text: buttonSpec.text || "", goTo: normalizeGoTo(buttonSpec.goTo) };
   });
-  if (kind === "form") {
-    out.form = out.form || { fields: [] };
-    out.form.submitText = out.form.submitText || (out.buttons[0] && out.buttons[0].text) || "Submit";
-    out.form.action = normalizeGoTo(out.form.action || (out.buttons[0] && out.buttons[0].goTo) || "next");
-    out.buttons = [{ text: out.form.submitText, goTo: out.form.action }];
-  } else {
-    delete out.form;
-  }
+  delete out.form;
   return out;
 }
 
@@ -1371,7 +1386,10 @@ function validateDemo(demo) {
   }
   if (demo.analytics != null) {
     if (typeof demo.analytics !== "object") errors.push("analytics must be an object");
-    else if (demo.analytics.beacon != null && typeof demo.analytics.beacon !== "string") errors.push("analytics.beacon must be a string");
+    else {
+      if (demo.analytics.beacon != null && typeof demo.analytics.beacon !== "string") errors.push("analytics.beacon must be a string");
+      if (demo.analytics.dataLayer != null && typeof demo.analytics.dataLayer !== "boolean") errors.push("analytics.dataLayer must be a boolean");
+    }
   }
   validateChapters(demo, demo.steps.length, errors);
   demo.steps.forEach(function (step, i) {
@@ -1379,13 +1397,18 @@ function validateDemo(demo) {
     if (!step || typeof step !== "object") { errors.push(at + " must be an object"); return; }
     validateStepType(step, at, errors);
     if (step.type === "card") {
-      validateCardStep(step, at, errors);
+      validateCardStep(step, at, errors, demo);
       validateChapterRef(demo, step, at, errors);
       return;
     }
     if (step.type === "video") {
       validateVideoStep(step, at, errors);
       validateMediaOverlays(step, at, errors);
+      validateChapterRef(demo, step, at, errors);
+      return;
+    }
+    if (step.type === "form") {
+      validateFormStep(step, at, errors);
       validateChapterRef(demo, step, at, errors);
       return;
     }
@@ -1397,12 +1420,12 @@ function validateDemo(demo) {
 }
 
 function validateStepType(step, at, errors) {
-  if (step.type != null && ["shot", "card", "video"].indexOf(step.type) === -1) {
-    errors.push(at + '.type must be "shot", "card", or "video"');
+  if (step.type != null && ["shot", "card", "video", "form"].indexOf(step.type) === -1) {
+    errors.push(at + '.type must be "shot", "card", "video", or "form"');
   }
 }
 
-function validateCardStep(step, at, errors) {
+function validateCardStep(step, at, errors, doc) {
   if (typeof step.title !== "string" || !step.title) errors.push(at + ".title is required for card steps");
   if (step.subtitle != null && typeof step.subtitle !== "string") errors.push(at + ".subtitle must be a string");
   if (step.background != null && (typeof step.background !== "string" || !step.background)) errors.push(at + ".background must be a non-empty string");
@@ -1416,7 +1439,8 @@ function validateCardStep(step, at, errors) {
       var btnAt = at + ".buttons[" + i + "]";
       if (!buttonSpec || typeof buttonSpec !== "object") { errors.push(btnAt + " must be an object"); return; }
       if (typeof buttonSpec.text !== "string" || !buttonSpec.text) errors.push(btnAt + ".text is required");
-      if (!validGoTo(buttonSpec.goTo)) errors.push(btnAt + ".goTo must be a step index, #chapterId, next, prev, restart, or http(s) URL");
+      var targetError = validateGoToTarget(buttonSpec.goTo, doc);
+      if (targetError) errors.push(btnAt + ".goTo " + targetError);
     });
   }
 }
@@ -1431,6 +1455,31 @@ function validateVideoStep(step, at, errors) {
   ["autoplay", "muted", "loop", "controls", "advanceOnEnd"].forEach(function (key) {
     if (step[key] != null && typeof step[key] !== "boolean") errors.push(at + "." + key + " must be a boolean");
   });
+}
+
+function validateFormStep(step, at, errors) {
+  if (typeof step.title !== "string" || !step.title) errors.push(at + ".title is required for form steps");
+  if (step.subtitle != null && typeof step.subtitle !== "string") errors.push(at + ".subtitle must be a string");
+  if (!Array.isArray(step.fields) || step.fields.length === 0) {
+    errors.push(at + ".fields must be a non-empty array");
+  } else {
+    step.fields.forEach(function (field, i) {
+      var fieldAt = at + ".fields[" + i + "]";
+      if (!field || typeof field !== "object") { errors.push(fieldAt + " must be an object"); return; }
+      if (typeof field.name !== "string" || !field.name) errors.push(fieldAt + ".name is required");
+      if (typeof field.label !== "string" || !field.label) errors.push(fieldAt + ".label is required");
+      if (field.type !== "text" && field.type !== "email") errors.push(fieldAt + '.type must be "text" or "email"');
+      if (field.required != null && typeof field.required !== "boolean") errors.push(fieldAt + ".required must be a boolean");
+    });
+  }
+  if (step.submit != null) {
+    if (typeof step.submit !== "object") {
+      errors.push(at + ".submit must be { text, action }");
+    } else {
+      if (step.submit.text != null && typeof step.submit.text !== "string") errors.push(at + ".submit.text must be a string");
+      if (step.submit.action != null && typeof step.submit.action !== "string") errors.push(at + ".submit.action must be a string");
+    }
+  }
 }
 
 function validateMediaOverlays(step, at, errors) {
@@ -1474,12 +1523,20 @@ function validateChapterRef(doc, step, at, errors) {
   }
 }
 
-function validGoTo(goTo) {
-  if (isNonNegInt(goTo)) return true;
-  if (typeof goTo !== "string") return false;
-  if (goTo === "next" || goTo === "prev" || goTo === "restart") return true;
-  if (/^#[A-Za-z0-9_-]+$/.test(goTo)) return true;
-  return /^https?:\/\//i.test(goTo);
+function validateGoToTarget(goTo, doc) {
+  if (isNonNegInt(goTo)) {
+    return Array.isArray(doc.steps) && goTo < doc.steps.length ? "" : "must reference an existing step";
+  }
+  if (typeof goTo !== "string") return "must be a step index, #chapterId, next, prev, restart, or http(s) URL";
+  if (goTo === "next" || goTo === "prev" || goTo === "restart") return "";
+  if (/^https?:\/\//i.test(goTo)) return "";
+  if (/^#[A-Za-z0-9_-]+$/.test(goTo)) {
+    var id = goTo.slice(1);
+    return Array.isArray(doc.chapters) && doc.chapters.some(function (chapter) { return chapter && chapter.id === id; })
+      ? ""
+      : "must reference an existing chapter";
+  }
+  return "must be a step index, #chapterId, next, prev, restart, or http(s) URL";
 }
 
 function isPosInt(n) {

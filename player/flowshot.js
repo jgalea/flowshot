@@ -194,10 +194,34 @@
       if (step.type && type === "shot" && step.type !== "shot") errors.push(at + ".type is not supported");
       if (type === "shot" && (typeof step.image !== "string" || !step.image)) errors.push(at + ".image is required");
       if (type === "card" && (typeof step.title !== "string" || !step.title)) errors.push(at + ".title is required");
+      if (type === "card" && Array.isArray(step.buttons)) {
+        for (var j = 0; j < step.buttons.length; j++) {
+          var targetError = validateGoToTarget(step.buttons[j] && step.buttons[j].goTo, demo);
+          if (targetError) errors.push(at + ".buttons[" + j + "].goTo " + targetError);
+        }
+      }
       if (type === "video" && (!step.video || typeof step.video.src !== "string" || !step.video.src)) errors.push(at + ".video.src is required");
       if (type === "form" && (typeof step.title !== "string" || !step.title || !Array.isArray(step.fields))) errors.push(at + ".form is invalid");
     }
     return errors;
+  }
+
+  function validateGoToTarget(goTo, demo) {
+    if (typeof goTo === "number" && isFinite(goTo) && Math.floor(goTo) === goTo && goTo >= 0) {
+      return Array.isArray(demo.steps) && goTo < demo.steps.length ? "" : "must reference an existing step";
+    }
+    if (typeof goTo !== "string") return "must be a step index, #chapterId, next, prev, restart, or http(s) URL";
+    if (goTo === "next" || goTo === "prev" || goTo === "restart") return "";
+    if (/^https?:\/\//i.test(goTo)) return "";
+    if (/^#[A-Za-z0-9_-]+$/.test(goTo)) {
+      var id = goTo.slice(1);
+      var chapters = Array.isArray(demo.chapters) ? demo.chapters : [];
+      for (var i = 0; i < chapters.length; i++) {
+        if (chapters[i] && chapters[i].id === id) return "";
+      }
+      return "must reference an existing chapter";
+    }
+    return "must be a step index, #chapterId, next, prev, restart, or http(s) URL";
   }
 
   // Resolve a step image path against the directory of the demo.json URL.

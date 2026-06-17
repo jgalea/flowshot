@@ -79,6 +79,26 @@ test("demo card validates required fields and goTo shape", () => {
   assert.ok(errors.some((e) => e.includes("blur")));
 });
 
+test("demo card rejects missing step and chapter branch targets", () => {
+  const errors = validateDemo({
+    chapters: [{ id: "intro", title: "Intro", start: 0 }],
+    steps: [
+      {
+        type: "card",
+        title: "Choose",
+        buttons: [
+          { text: "Missing step", goTo: 4 },
+          { text: "Missing chapter", goTo: "#missing" }
+        ],
+        chapter: "intro"
+      },
+      { image: "shots/01.png" }
+    ]
+  });
+  assert.ok(errors.some((e) => e.includes("existing step")));
+  assert.ok(errors.some((e) => e.includes("existing chapter")));
+});
+
 test("demo chapter start must be in range", () => {
   const errors = validateDemo({ chapters: [{ id: "late", title: "Late", start: 2 }], steps: [{ image: "shots/01.png" }] });
   assert.ok(errors.some((e) => e.includes("chapters[0].start")));

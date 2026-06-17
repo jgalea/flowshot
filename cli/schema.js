@@ -25,7 +25,7 @@ export function validateFlow(flow) {
     if (!step || typeof step !== "object") { errors.push(`${at} must be an object`); return; }
     validateStepType(step, at, errors);
     if (step.type === "card") {
-      validateCardStep(step, at, errors);
+      validateCardStep(step, at, errors, flow);
       validateChapterRef(flow, step, at, errors);
       return;
     }
@@ -72,7 +72,7 @@ export function validateDemo(demo) {
     if (!step || typeof step !== "object") { errors.push(`${at} must be an object`); return; }
     validateStepType(step, at, errors);
     if (step.type === "card") {
-      validateCardStep(step, at, errors);
+      validateCardStep(step, at, errors, demo);
       validateChapterRef(demo, step, at, errors);
       return;
     }
@@ -100,7 +100,7 @@ function validateStepType(step, at, errors) {
   }
 }
 
-function validateCardStep(step, at, errors) {
+function validateCardStep(step, at, errors, doc) {
   if (typeof step.title !== "string" || !step.title) errors.push(`${at}.title is required for card steps`);
   if (step.subtitle != null && typeof step.subtitle !== "string") errors.push(`${at}.subtitle must be a string`);
   if (step.background != null && (typeof step.background !== "string" || !step.background)) errors.push(`${at}.background must be a non-empty string`);
@@ -114,7 +114,8 @@ function validateCardStep(step, at, errors) {
       const btnAt = `${at}.buttons[${i}]`;
       if (!button || typeof button !== "object") { errors.push(`${btnAt} must be an object`); return; }
       if (typeof button.text !== "string" || !button.text) errors.push(`${btnAt}.text is required`);
-      if (!validGoTo(button.goTo)) errors.push(`${btnAt}.goTo must be a step index, #chapterId, next, prev, restart, or http(s) URL`);
+      const targetError = validateGoToTarget(button.goTo, doc);
+      if (targetError) errors.push(`${btnAt}.goTo ${targetError}`);
     });
   }
 }
@@ -197,12 +198,20 @@ function validateChapterRef(doc, step, at, errors) {
   }
 }
 
-function validGoTo(goTo) {
-  if (isNonNegInt(goTo)) return true;
-  if (typeof goTo !== "string") return false;
-  if (goTo === "next" || goTo === "prev" || goTo === "restart") return true;
-  if (/^#[A-Za-z0-9_-]+$/.test(goTo)) return true;
-  return /^https?:\/\//i.test(goTo);
+function validateGoToTarget(goTo, doc) {
+  if (isNonNegInt(goTo)) {
+    return Array.isArray(doc.steps) && goTo < doc.steps.length ? "" : "must reference an existing step";
+  }
+  if (typeof goTo !== "string") return "must be a step index, #chapterId, next, prev, restart, or http(s) URL";
+  if (goTo === "next" || goTo === "prev" || goTo === "restart") return "";
+  if (/^https?:\/\//i.test(goTo)) return "";
+  if (/^#[A-Za-z0-9_-]+$/.test(goTo)) {
+    const id = goTo.slice(1);
+    return Array.isArray(doc.chapters) && doc.chapters.some((chapter) => chapter && chapter.id === id)
+      ? ""
+      : "must reference an existing chapter";
+  }
+  return "must be a step index, #chapterId, next, prev, restart, or http(s) URL";
 }
 
 function isPosInt(n) {
